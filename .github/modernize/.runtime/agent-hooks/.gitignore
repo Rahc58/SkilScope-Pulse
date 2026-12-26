@@ -1,0 +1,19 @@
+# Python & Backend Secrets
+venv/
+.venv/
+__pycache__/
+*.pyc
+.env
+server/.env
+*.db
+*.sqlite3
+
+# Frontend & Node
+node_modules/
+frontend-UI/node_modules/
+frontend-UI/dist/
+.vite/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
