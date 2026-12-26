@@ -27,7 +27,7 @@ if (-not $gitName -or -not $gitEmail) {
 # 4. Link your GitHub repository if 'origin' is not set
 $remoteUrl = git remote get-url origin 2>$null
 if (-not $remoteUrl) {
-    $repoInput = Read-Host "Paste your GitHub Repository URL (e.g. https://github.com/yourname/skilscop-pulseai.git)"
+    $repoInput = Read-Host https://github.com/Rahc58/SkilScope-Pulse
     git remote add origin "$repoInput"
 }
 
