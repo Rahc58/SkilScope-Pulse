@@ -89,7 +89,7 @@ export default function JobsPortal({
       {/* Preferences + Search Bar */}
       <form
         onSubmit={handleSearch}
-        className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-4"
+        className="style-spatial p-5 rounded-2xl space-y-4"
       >
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div>
@@ -99,7 +99,7 @@ export default function JobsPortal({
             <select
               value={domain}
               onChange={(e) => setDomain(e.target.value)}
-              className="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg p-2.5 text-sm"
+              className="style-neu-input w-full rounded-lg p-2.5 text-sm"
             >
               {DOMAINS.map((d) => (
                 <option key={d} value={d}>{d}</option>
@@ -114,7 +114,7 @@ export default function JobsPortal({
             <select
               value={jobType}
               onChange={(e) => setJobType(e.target.value)}
-              className="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg p-2.5 text-sm"
+              className="style-neu-input w-full rounded-lg p-2.5 text-sm"
             >
               <option value="all">All Opportunities</option>
               <option value="internship">Internships</option>
@@ -130,7 +130,7 @@ export default function JobsPortal({
             <select
               value={careerStage}
               onChange={(e) => setCareerStage(e.target.value)}
-              className="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg p-2.5 text-sm"
+              className="style-neu-input w-full rounded-lg p-2.5 text-sm"
             >
               <option>Fresher / Student</option>
               <option>Graduate / Postgraduate</option>
@@ -149,7 +149,7 @@ export default function JobsPortal({
               placeholder="Role or keyword (e.g. Software Engineer, Data Analyst)"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="w-full pl-9 pr-3 py-2.5 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg text-sm"
+              className="style-neu-input w-full pl-9 pr-3 py-2.5 rounded-lg text-sm"
             />
           </div>
           <div className="md:w-56 relative">
@@ -159,13 +159,13 @@ export default function JobsPortal({
               placeholder="Location (e.g. India, Remote)"
               value={location}
               onChange={(e) => setLocation(e.target.value)}
-              className="w-full pl-9 pr-3 py-2.5 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg text-sm"
+              className="style-neu-input w-full pl-9 pr-3 py-2.5 rounded-lg text-sm"
             />
           </div>
           <button
             type="submit"
             disabled={loading}
-            className="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-lg text-sm font-semibold transition disabled:opacity-50"
+            className="style-skeuo-btn bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg text-sm font-semibold transition disabled:opacity-50"
           >
             {loading ? "Searching..." : "Find Real Jobs"}
           </button>
@@ -183,7 +183,7 @@ export default function JobsPortal({
 
       {/* Domain Career Guidance Card */}
       {data?.guide && (
-        <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
+        <div className="style-clay p-5 rounded-2xl space-y-2">
           <div className="flex items-center gap-2 font-bold text-slate-900 dark:text-white">
             <Compass className="w-5 h-5 text-blue-600" />
             <span>Domain Career Guide: {data.domain}</span>
@@ -214,7 +214,7 @@ export default function JobsPortal({
         </div>
 
         {!loading && data?.jobs?.length === 0 && (
-          <div className="bg-white dark:bg-slate-900 p-8 rounded-2xl border border-slate-200 dark:border-slate-800 text-center text-sm text-slate-500">
+          <div className="style-clay p-8 rounded-2xl text-center text-sm text-slate-500">
             No live openings matched those exact filters. Try clearing location or switching Opportunity Type to "All".
           </div>
         )}
@@ -222,7 +222,7 @@ export default function JobsPortal({
         {data?.jobs?.map((job) => (
           <div
             key={job.id}
-            className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4"
+            className="style-clay p-5 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4"
           >
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
@@ -268,7 +268,7 @@ export default function JobsPortal({
               href={job.url}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shrink-0 transition"
+              className="style-skeuo-btn inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shrink-0 transition"
             >
               <span>Apply</span>
               <ExternalLink className="w-3.5 h-3.5" />

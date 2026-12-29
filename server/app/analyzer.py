@@ -9,7 +9,7 @@ genai.configure(api_key=os.getenv("GEMINI_API_KEY"))
 
 def analyze_resume(resume_text: str, candidate_context: dict, job_description: str | None, parsing_meta: dict) -> dict:
     model = genai.GenerativeModel(
-        model_name="gemini-3.5-flash-lite",
+        model_name="gemini-2.5-flash",
         system_instruction=SYSTEM_PROMPT,
         generation_config={"response_mime_type": "application/json"}
     )

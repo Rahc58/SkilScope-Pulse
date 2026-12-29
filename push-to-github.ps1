@@ -2,6 +2,8 @@ param(
     [string]$Message = "Update SkilScop-PulseAI project"
 )
 
+$RepoUrl = "https://github.com/Rahc58/SkilScope-Pulse.git"
+
 # 1. Check that Git is installed
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
     Write-Host "Error: Git is not installed. Download it from https://git-scm.com/" -ForegroundColor Red
@@ -12,6 +14,8 @@ if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
 if (-not (Test-Path ".git")) {
     Write-Host "Initializing Git repository..." -ForegroundColor Cyan
     git init -b main
+} else {
+    git branch -M main
 }
 
 # 3. Ensure Git user identity is configured
@@ -24,14 +28,17 @@ if (-not $gitName -or -not $gitEmail) {
     git config user.email "$emailInput"
 }
 
-# 4. Link your GitHub repository if 'origin' is not set
+# 4. Link or update 'origin' directly to Rahc58/SkilScope-Pulse
 $remoteUrl = git remote get-url origin 2>$null
 if (-not $remoteUrl) {
-    $repoInput = Read-Host https://github.com/Rahc58/SkilScope-Pulse
-    git remote add origin "$repoInput"
+    Write-Host "Adding remote origin: $RepoUrl" -ForegroundColor Cyan
+    git remote add origin $RepoUrl
+} elseif ($remoteUrl -ne $RepoUrl) {
+    Write-Host "Updating remote origin to: $RepoUrl" -ForegroundColor Cyan
+    git remote set-url origin $RepoUrl
 }
 
-# 5. Stage, check status, commit, and push in one flow
+# 5. Stage, check status, commit, and push directly to GitHub
 git add .
 git status --short
 
@@ -42,11 +49,11 @@ if (-not $changes) {
     git commit -m "$Message"
 }
 
-Write-Host "Pushing to GitHub (origin main)..." -ForegroundColor Cyan
+Write-Host "Pushing to GitHub ($RepoUrl -> main)..." -ForegroundColor Cyan
 git push -u origin main
 
 if ($LASTEXITCODE -eq 0) {
     Write-Host "Successfully pushed to GitHub!" -ForegroundColor Green
 } else {
-    Write-Host "Push failed. Check your repository URL or GitHub sign-in." -ForegroundColor Red
+    Write-Host "Push failed. Check your repository permissions or GitHub authentication." -ForegroundColor Red
 }

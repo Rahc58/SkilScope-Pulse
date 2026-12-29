@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { RingChart } from "@/components/charts/ring-chart";
 import { Ring } from "@/components/charts/ring";
 import { RingCenter } from "@/components/charts/ring-center";
@@ -22,6 +22,15 @@ const CATEGORY_COLORS = [
 
 export default function ScoreRingChart({ categoryScores = [], overallScore }) {
   const [hoveredIndex, setHoveredIndex] = useState(null);
+  const [chartSize, setChartSize] = useState(() =>
+    typeof window !== "undefined" && window.innerWidth < 480 ? 220 : 290
+  );
+
+  useEffect(() => {
+    const onResize = () => setChartSize(window.innerWidth < 480 ? 220 : 290);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
 
   const data = categoryScores.map((cat, index) => ({
     label: cat.category,
@@ -36,7 +45,7 @@ export default function ScoreRingChart({ categoryScores = [], overallScore }) {
     <div className="flex flex-col md:flex-row items-center justify-center gap-8 md:gap-12">
       <RingChart
         data={data}
-        size={300}
+        size={chartSize}
         hoveredIndex={hoveredIndex}
         onHoverChange={setHoveredIndex}
       >

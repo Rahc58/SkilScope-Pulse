@@ -1,0 +1,116 @@
+/* ==========================================================================
+   SkilScop PulseAI — Automatic Role-Based Design System
+   Each UI role automatically uses the most fitting visual style across
+   Light and Dark modes with zero manual style toggles.
+   ========================================================================== */
+
+/* 1. GLASSMORPHISM — Navigation Sidebar, Mobile Bar & Floating Popovers */
+.style-glass {
+  background: rgba(255, 255, 255, 0.68);
+  backdrop-filter: blur(20px) saturate(165%);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  box-shadow: 0 10px 30px rgba(30, 64, 175, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+.dark .style-glass {
+  background: rgba(24, 24, 27, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+/* 2. LIQUID GLASS / SPATIAL UI — Hero & High-Focus Glass Containers */
+.style-spatial {
+  background: rgba(255, 255, 255, 0.58);
+  backdrop-filter: blur(26px) saturate(185%) brightness(1.03);
+  -webkit-backdrop-filter: blur(26px) saturate(185%) brightness(1.03);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow:
+    0 18px 40px rgba(37, 99, 235, 0.09),
+    0 2px 6px rgba(15, 23, 42, 0.04),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.95),
+    inset 0 -1px 1px rgba(147, 197, 253, 0.35);
+}
+.dark .style-spatial {
+  background: rgba(24, 26, 32, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow:
+    0 20px 44px rgba(0, 0, 0, 0.65),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.22),
+    inset 0 -1px 1px rgba(96, 165, 250, 0.16);
+}
+
+/* 3. CLAYMORPHISM — Bento Feature Tiles, Steps & Interactive Cards */
+.style-clay {
+  background: #ffffff;
+  border: 1px solid rgba(219, 234, 254, 0.9);
+  box-shadow:
+    10px 10px 24px rgba(148, 163, 184, 0.22),
+    -6px -6px 16px rgba(255, 255, 255, 0.92),
+    inset 3px 3px 8px rgba(255, 255, 255, 0.9),
+    inset -3px -3px 8px rgba(191, 219, 254, 0.32);
+}
+.dark .style-clay {
+  background: #1b1e26;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow:
+    10px 10px 24px rgba(0, 0, 0, 0.6),
+    -5px -5px 14px rgba(49, 53, 66, 0.35),
+    inset 2px 2px 6px rgba(255, 255, 255, 0.06),
+    inset -3px -3px 8px rgba(0, 0, 0, 0.45);
+}
+
+/* 4. NEUMORPHISM — Recessed Form Inputs, Selects & Textareas */
+.style-neu-input {
+  background: #f1f5f9;
+  border: 1px solid rgba(203, 213, 225, 0.6);
+  box-shadow:
+    inset 3px 3px 6px rgba(148, 163, 184, 0.25),
+    inset -3px -3px 6px rgba(255, 255, 255, 0.9);
+  transition: box-shadow 250ms cubic-bezier(0.22, 1, 0.36, 1), border-color 250ms;
+}
+.style-neu-input:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow:
+    inset 2px 2px 4px rgba(148, 163, 184, 0.2),
+    0 0 0 3px rgba(37, 99, 235, 0.16);
+}
+.dark .style-neu-input {
+  background: #14161b;
+  border: 1px solid #27272a;
+  box-shadow:
+    inset 3px 3px 7px rgba(0, 0, 0, 0.75),
+    inset -2px -2px 5px rgba(255, 255, 255, 0.04);
+}
+.dark .style-neu-input:focus {
+  border-color: #60a5fa;
+  box-shadow:
+    inset 2px 2px 5px rgba(0, 0, 0, 0.7),
+    0 0 0 3px rgba(96, 165, 250, 0.2);
+}
+
+/* 5. SKEUOMORPHISM — Tactile Primary Action Buttons */
+.style-skeuo-btn {
+  border: 1px solid rgba(29, 78, 216, 0.9);
+  box-shadow:
+    0 4px 10px rgba(37, 99, 235, 0.28),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.4),
+    inset 0 -2px 0 rgba(30, 58, 138, 0.4);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms;
+}
+.style-skeuo-btn:active:not(:disabled) {
+  transform: translateY(1px) scale(0.99);
+  box-shadow:
+    0 2px 4px rgba(37, 99, 235, 0.25),
+    inset 0 2px 4px rgba(30, 58, 138, 0.45);
+}
+
+/* 6. NEOBRUTALISM — High-Priority Callouts & Result Readiness Banner */
+.style-brutal {
+  border: 2px solid #09090b;
+  box-shadow: 4px 4px 0px #09090b;
+}
+.dark .style-brutal {
+  border: 2px solid #60a5fa;
+  box-shadow: 4px 4px 0px #2563eb;
+}

@@ -1,92 +1,167 @@
 import { useEffect, useState } from "react";
+import { motion, AnimatePresence } from "motion/react";
 import {
-  UploadCloud,
-  Zap,
-  Trash2,
-  ExternalLink,
-  X,
+  Lightning,
+  List,
+  Moon,
+  Sun,
+  Trash,
+  ArrowSquareOut,
   ShieldCheck,
-  Sparkles,
-  FileSearch,
-  BarChart3,
-  Briefcase,
-  ArrowRight,
-  Users,
-} from "lucide-react";
+  Sparkle,
+} from "@phosphor-icons/react";
+import { supabase } from "./lib/supabase";
 import Sidebar from "./components/Sidebar";
+import BrandLogo from "./components/BrandLogo";
 import ReportDashboard from "./components/ReportDashboard";
 import JobsPortal from "./components/JobsPortal";
+import HomeView from "./components/HomeView";
+import ResumeDropzone from "./components/ResumeDropzone";
+import AnalysisProgress from "./components/AnalysisProgress";
+import AppBackground from "./components/AppBackground";
+import AuthPage from "./components/AuthPage";
+import ReviewTemplatePreview from "./components/ReviewTemplatePreview";
 
-const API_URL = "http://localhost:8000";
+const BASE_EASE = [0.22, 1, 0.36, 1];
+const MAX_FILE_BYTES = 5 * 1024 * 1024;
+
+const DOMAINS = [
+  "Software / IT",
+  "Data & Analytics",
+  "Cybersecurity",
+  "Design / UI-UX",
+  "Marketing & Content",
+  "Sales & Business Dev",
+  "Finance & Operations",
+  "HR & Recruitment",
+  "Business & Product (Hybrid)",
+];
 
 export default function App() {
   const [activeTab, setActiveTab] = useState("home");
+  const [returnTab, setReturnTab] = useState("home");
   const [theme, setTheme] = useState("light");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  // Resume Upload & PDF-Blueprint Context State
+  // Single-container Resume Upload (Device + Google Drive + Photo/PDF/DOCX)
+  const [sourceMode, setSourceMode] = useState("device");
   const [file, setFile] = useState(null);
+  const [driveUrl, setDriveUrl] = useState("");
+  const [filePreviewUrl, setFilePreviewUrl] = useState("");
+  const [filePreviewType, setFilePreviewType] = useState("");
+
+  // Optional Domain & Job Description fields
+  const [domain, setDomain] = useState("Software / IT");
   const [careerStage, setCareerStage] = useState("Fresher / Student");
   const [targetRole, setTargetRole] = useState("");
   const [locationPreference, setLocationPreference] = useState("");
   const [experienceLevel, setExperienceLevel] = useState("Entry / 0–1 yrs");
   const [jobDescription, setJobDescription] = useState("");
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [report, setReport] = useState(null);
+  const [activeFileName, setActiveFileName] = useState("");
 
-  // Persistent History & Auth State
+  // Supabase User & History State
+  const [user, setUser] = useState(null);
   const [history, setHistory] = useState([]);
-  const [token, setToken] = useState(() => localStorage.getItem("skilscop_token") || "");
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [userName, setUserName] = useState("");
-  const [userEmail, setUserEmail] = useState("");
   const [saveConsent, setSaveConsent] = useState(true);
+  const [authNotice, setAuthNotice] = useState("");
 
-  // Auth Modal State
-  const [authMode, setAuthMode] = useState("login");
-  const [showAuthModal, setShowAuthModal] = useState(false);
-  const [authEmail, setAuthEmail] = useState("");
-  const [authPassword, setAuthPassword] = useState("");
-  const [authInputName, setAuthInputName] = useState("");
-  const [authConsent, setAuthConsent] = useState(true);
-  const [authFormError, setAuthFormError] = useState("");
-  const [authBannerError, setAuthBannerError] = useState("");
+  const isLoggedIn = !!user;
+  const userName = user?.user_metadata?.full_name || user?.email?.split("@")[0] || "User";
+  const userEmail = user?.email || "";
 
+  // Sync theme class on <html>
   useEffect(() => {
     document.documentElement.classList.toggle("dark", theme === "dark");
   }, [theme]);
 
-  const fetchHistory = async (authToken) => {
-    const res = await fetch(`${API_URL}/history`, {
-      headers: { Authorization: `Bearer ${authToken}` },
+  // Create object URL for live PDF or Photo preview in Resume Review Dashboard
+  useEffect(() => {
+    if (file && (file.name.toLowerCase().endsWith(".pdf") || file.type?.startsWith("image/"))) {
+      const url = URL.createObjectURL(file);
+      setFilePreviewUrl(url);
+      setFilePreviewType(file.type?.startsWith("image/") ? "image" : "pdf");
+      return () => URL.revokeObjectURL(url);
+    }
+    setFilePreviewUrl("");
+    setFilePreviewType("");
+  }, [file]);
+
+  // Listen to Supabase Auth session
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setUser(session?.user ?? null);
     });
-    if (res.ok) {
-      setHistory(await res.json());
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+    });
+
+    return () => listener.subscription.unsubscribe();
+  }, []);
+
+  // Load user's saved analyses from Supabase when logged in
+  useEffect(() => {
+    if (!user) {
+      setHistory([]);
+      return;
+    }
+    fetchUserHistory(user.id);
+  }, [user]);
+
+  const fetchUserHistory = async (userId) => {
+    const { data, error: dbError } = await supabase
+      .from("analyses")
+      .select("id, file_name, target_role, overall_score, report_json, created_at")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false });
+
+    if (!dbError && data) {
+      setHistory(
+        data.map((row) => ({
+          id: row.id,
+          fileName: row.file_name,
+          targetRole: row.target_role || "General",
+          score: row.overall_score,
+          date: new Date(row.created_at).toLocaleString(),
+          report: row.report_json,
+        }))
+      );
     }
   };
 
-  // Restore session on page refresh
-  useEffect(() => {
-    if (!token) return;
-    (async () => {
-      try {
-        const res = await fetch(`${API_URL}/auth/me`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (!res.ok) throw new Error("Session expired");
-        const user = await res.json();
-        setUserName(user.name);
-        setUserEmail(user.email);
-        setSaveConsent(user.save_history_consent);
-        setIsLoggedIn(true);
-        await fetchHistory(token);
-      } catch {
-        localStorage.removeItem("skilscop_token");
-        setToken("");
-        setIsLoggedIn(false);
-      }
-    })();
-  }, [token]);
+  const saveAnalysisToSupabase = async (analysisReport, fileName) => {
+    if (!user || !saveConsent) return;
+    const { data, error: insertError } = await supabase
+      .from("analyses")
+      .insert({
+        user_id: user.id,
+        file_name: fileName,
+        target_role: targetRole || domain || "General",
+        career_stage: careerStage,
+        overall_score: analysisReport.overall_readiness_score,
+        report_json: analysisReport,
+      })
+      .select()
+      .single();
+
+    if (!insertError && data) {
+      setHistory((prev) => [
+        {
+          id: data.id,
+          fileName: data.file_name,
+          targetRole: data.target_role,
+          score: data.overall_score,
+          date: new Date(data.created_at).toLocaleString(),
+          report: data.report_json,
+        },
+        ...prev,
+      ]);
+    }
+  };
 
   const handleToggleTheme = () => {
     setTheme((prev) => (prev === "light" ? "dark" : "light"));
@@ -94,34 +169,51 @@ export default function App() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!file) return setError("Please select a PDF or DOCX file.");
+    const usingDrive = sourceMode === "drive";
+
+    if (!usingDrive && !file) {
+      setError("Please upload a PDF, DOCX, or resume photo.");
+      return;
+    }
+    if (!usingDrive && file && file.size > MAX_FILE_BYTES) {
+      setError("File exceeds 5MB limit. Please choose a smaller file.");
+      return;
+    }
+    if (usingDrive && !driveUrl.trim()) {
+      setError("Please paste a valid Google Drive link.");
+      return;
+    }
+
     setError("");
-    setAuthBannerError("");
+    setAuthNotice("");
     setLoading(true);
     setReport(null);
 
     const formData = new FormData();
-    formData.append("file", file);
+    if (usingDrive) {
+      formData.append("drive_url", driveUrl.trim());
+    } else {
+      formData.append("file", file);
+    }
     formData.append("career_stage", careerStage);
     formData.append("experience_level", experienceLevel);
-    if (targetRole) formData.append("target_role", targetRole);
+    formData.append("target_role", targetRole || domain);
     if (locationPreference) formData.append("location_preference", locationPreference);
     if (jobDescription) formData.append("job_description", jobDescription);
 
+    const labelName = usingDrive ? "Google Drive Resume" : file.name;
+
     try {
-      const headers = token ? { Authorization: `Bearer ${token}` } : {};
-      const res = await fetch(`${API_URL}/analyze`, {
+      const res = await fetch("http://localhost:8000/analyze", {
         method: "POST",
-        headers,
         body: formData,
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail || "Something went wrong");
 
       setReport(data);
-      if (token && saveConsent) {
-        await fetchHistory(token);
-      }
+      setActiveFileName(labelName);
+      await saveAnalysisToSupabase(data, labelName);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -131,7 +223,7 @@ export default function App() {
 
   const handleDownloadPdf = async () => {
     if (!report) return;
-    const res = await fetch(`${API_URL}/export-pdf`, {
+    const res = await fetch("http://localhost:8000/export-pdf", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(report),
@@ -147,11 +239,11 @@ export default function App() {
 
   const handleDownloadDocx = async (approvedEdits) => {
     if (!report) return;
-    const res = await fetch(`${API_URL}/export-docx`, {
+    const res = await fetch("http://localhost:8000/export-docx", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        summary: report.resume_summary || "",
+        summary: report.resume_summary || report.score_explanation,
         skills: (report.skills_found || []).map((s) => s.skill),
         approved_edits: approvedEdits,
       }),
@@ -165,626 +257,551 @@ export default function App() {
     window.URL.revokeObjectURL(url);
   };
 
+  const openAuthWindow = (notice = "", nextTab = activeTab) => {
+    setReturnTab(nextTab === "auth" ? "home" : nextTab);
+    setAuthNotice(notice);
+    setActiveTab("auth");
+  };
+
   const handleTabChange = (tabId) => {
-    setAuthBannerError("");
+    setAuthNotice("");
     if (tabId === "dashboard") {
       if (!isLoggedIn) {
-        setAuthBannerError("Please log in to view the Full Report Dashboard.");
-        setShowAuthModal(true);
+        openAuthWindow("Please log in to open your Resume Review Dashboard.", "dashboard");
         return;
       }
       if (!report) {
-        setAuthBannerError("Please analyze a resume first to open the Dashboard.");
+        setAuthNotice("Please analyze a resume first to open the Dashboard.");
         setActiveTab("analyze");
         return;
       }
     }
     if (tabId === "history" && !isLoggedIn) {
-      setAuthBannerError("Please log in to view your saved analysis history.");
-      setShowAuthModal(true);
+      openAuthWindow("Please log in to view your saved analysis history.", "history");
       return;
     }
     setActiveTab(tabId);
   };
 
-  const handleAuthSubmit = async (e) => {
-    e.preventDefault();
-    setAuthFormError("");
-    const endpoint = authMode === "signup" ? "/auth/signup" : "/auth/login";
-    const payload =
-      authMode === "signup"
-        ? {
-            name: authInputName,
-            email: authEmail,
-            password: authPassword,
-            save_history_consent: authConsent,
-          }
-        : { email: authEmail, password: authPassword };
-
-    try {
-      const res = await fetch(`${API_URL}${endpoint}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || "Authentication failed");
-
-      localStorage.setItem("skilscop_token", data.token);
-      setToken(data.token);
-      setUserName(data.user.name);
-      setUserEmail(data.user.email);
-      setSaveConsent(data.user.save_history_consent);
-      setIsLoggedIn(true);
-      setShowAuthModal(false);
-      setAuthBannerError("");
-      setAuthPassword("");
-      await fetchHistory(data.token);
-    } catch (err) {
-      setAuthFormError(err.message);
-    }
-  };
-
-  const handleToggleConsent = async () => {
-    if (!token) return;
-    const nextValue = !saveConsent;
-    const res = await fetch(`${API_URL}/auth/consent`, {
-      method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ save_history_consent: nextValue }),
-    });
-    if (res.ok) {
-      const data = await res.json();
-      setSaveConsent(data.save_history_consent);
-    }
-  };
-
-  const handleDeleteHistoryItem = async (id) => {
-    const res = await fetch(`${API_URL}/history/${id}`, {
-      method: "DELETE",
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (res.ok) {
-      setHistory((prev) => prev.filter((item) => item.id !== id));
-    }
-  };
-
-  const handleClearHistory = async () => {
-    const res = await fetch(`${API_URL}/history`, {
-      method: "DELETE",
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (res.ok) {
-      setHistory([]);
-    }
-  };
-
-  const handleLogout = () => {
-    localStorage.removeItem("skilscop_token");
-    setToken("");
-    setIsLoggedIn(false);
-    setUserName("");
-    setUserEmail("");
-    setHistory([]);
-    setAuthBannerError("");
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    setAuthNotice("");
     if (activeTab === "dashboard" || activeTab === "history") {
       setActiveTab("home");
     }
   };
 
+  const handleDeleteHistoryItem = async (id) => {
+    const { error: delErr } = await supabase.from("analyses").delete().eq("id", id);
+    if (!delErr) {
+      setHistory((prev) => prev.filter((h) => h.id !== id));
+    }
+  };
+
+  const handleClearAllHistory = async () => {
+    if (!user) return;
+    const { error: delErr } = await supabase
+      .from("analyses")
+      .delete()
+      .eq("user_id", user.id);
+    if (!delErr) {
+      setHistory([]);
+    }
+  };
+
   return (
-    <div className="h-screen overflow-hidden bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex transition-colors">
-      {/* Fixed Left Navigation Sidebar */}
-      <Sidebar
-        activeTab={activeTab}
-        setActiveTab={handleTabChange}
-        isLoggedIn={isLoggedIn}
-        userName={userName}
-        userEmail={userEmail}
-        onOpenAuth={() => {
-          setAuthFormError("");
-          setShowAuthModal(true);
-        }}
-        onLogout={handleLogout}
-        hasReport={!!report}
-        historyCount={history.length}
-        theme={theme}
-        onToggleTheme={handleToggleTheme}
-      />
+    <div className="relative min-h-screen text-zinc-900 dark:text-zinc-100 flex transition-colors duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]">
+      <AppBackground />
 
-      {/* Independently Scrollable Main Content Area */}
-      <main className="flex-1 h-screen overflow-y-auto p-6 md:p-10">
-        <div className="max-w-5xl mx-auto space-y-6 pb-10">
-          {authBannerError && (
-            <div className="p-4 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 rounded-xl text-sm font-medium">
-              {authBannerError}
-            </div>
-          )}
-
-          {/* TAB 0: HOME LANDING PAGE */}
-          {activeTab === "home" && (
-            <div className="space-y-8">
-              <section className="bg-gradient-to-br from-blue-600 to-[#0B2247] text-white rounded-3xl p-8 md:p-10 shadow-lg space-y-6">
-                <div className="inline-flex items-center gap-2 bg-white/15 backdrop-blur px-3 py-1 rounded-full text-xs font-semibold">
-                  <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-                  <span>SkilScop-PulseAI • Smart Resume & Career Guidance</span>
-                </div>
-
-                <div className="space-y-3 max-w-2xl">
-                  <h2 className="text-3xl md:text-4xl font-bold leading-tight">
-                    Evaluate & Improve Your CV in About Two Minutes.
-                  </h2>
-                  <p className="text-blue-100 text-sm md:text-base">
-                    Get transparent, explainable feedback on writing quality, ATS readability,
-                    achievement impact, and live job or internship matches tailored to your domain.
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap gap-3 pt-1">
-                  <button
-                    onClick={() => setActiveTab("analyze")}
-                    className="inline-flex items-center gap-2 bg-white text-[#0B2247] px-5 py-3 rounded-xl font-semibold text-sm hover:bg-blue-50 transition shadow"
-                  >
-                    <span>Analyze Your Resume</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => setActiveTab("jobs")}
-                    className="inline-flex items-center gap-2 bg-white/15 hover:bg-white/25 text-white px-5 py-3 rounded-xl font-semibold text-sm transition border border-white/20"
-                  >
-                    <Briefcase className="w-4 h-4" />
-                    <span>Explore Live Jobs & Internships</span>
-                  </button>
-                </div>
-              </section>
-
-              <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
-                  <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center">
-                    <FileSearch className="w-5 h-5" />
-                  </div>
-                  <h3 className="font-bold text-base">1. Upload & Validate</h3>
-                  <p className="text-sm text-slate-600 dark:text-slate-400">
-                    Upload PDF or DOCX (max 5MB). We extract text safely and warn you if pages are empty or scanned.
-                  </p>
-                </div>
-
-                <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
-                  <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-                    <BarChart3 className="w-5 h-5" />
-                  </div>
-                  <h3 className="font-bold text-base">2. Explainable Scorecard</h3>
-                  <p className="text-sm text-slate-600 dark:text-slate-400">
-                    Review your readiness score, interactive RingChart breakdown, and approve or edit every suggestion.
-                  </p>
-                </div>
-
-                <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
-                  <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center">
-                    <Briefcase className="w-5 h-5" />
-                  </div>
-                  <h3 className="font-bold text-base">3. Real Job Matching</h3>
-                  <p className="text-sm text-slate-600 dark:text-slate-400">
-                    Discover live internships, entry-level roles, and career openings matched to your skills and domain.
-                  </p>
-                </div>
-              </section>
-
-              <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
-                  <div className="flex items-center gap-2 font-bold">
-                    <Users className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-                    <h3>Who SkilScop-PulseAI Serves</h3>
-                  </div>
-                  <div className="flex flex-wrap gap-2 text-xs">
-                    {[
-                      "Freshers & Students",
-                      "Graduates & Postgraduates",
-                      "Experienced Professionals",
-                      "Career Changers",
-                      "Return-to-Work Candidates",
-                    ].map((group) => (
-                      <span
-                        key={group}
-                        className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium"
-                      >
-                        {group}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
-                  <div className="flex items-center gap-2 font-bold">
-                    <ShieldCheck className="w-5 h-5 text-emerald-600" />
-                    <h3>Transparent & Privacy-First</h3>
-                  </div>
-                  <p className="text-sm text-slate-600 dark:text-slate-400">
-                    Scores are guidance estimates—not hiring decisions. Your raw resume file is never saved in our database, and history is saved only with your consent.
-                  </p>
-                </div>
-              </section>
-            </div>
-          )}
-
-          {/* TAB 1: ANALYZE RESUME */}
-          {activeTab === "analyze" && (
-            <div className="space-y-6">
-              <div>
-                <h2 className="text-2xl font-bold">
-                  {isLoggedIn ? `Hello, ${userName}! 👋` : "Analyze Your Resume"}
-                </h2>
-                <p className="text-sm text-slate-600 dark:text-slate-400">
-                  Fast, explainable CV feedback — guidance only, not a hiring guarantee.
-                </p>
-              </div>
-
-              <form
-                onSubmit={handleSubmit}
-                className="bg-white dark:bg-slate-900 p-6 md:p-8 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-5"
-              >
-                <label className="flex flex-col items-center justify-center border-2 border-dashed border-blue-200 dark:border-blue-800 bg-blue-50/40 dark:bg-blue-950/20 hover:bg-blue-50 dark:hover:bg-blue-950/30 rounded-xl p-6 cursor-pointer transition text-center">
-                  <UploadCloud className="w-10 h-10 text-blue-600 dark:text-blue-400 mb-2" />
-                  <span className="text-base font-semibold">
-                    {file ? file.name : "Upload Your Resume"}
-                  </span>
-                  <span className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                    Supported: PDF, DOCX (Max 5MB)
-                  </span>
-                  <input
-                    type="file"
-                    accept=".pdf,.docx"
-                    onChange={(e) => setFile(e.target.files[0])}
-                    className="hidden"
-                  />
-                </label>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium mb-1">Career Stage (Optional)</label>
-                    <select
-                      value={careerStage}
-                      onChange={(e) => setCareerStage(e.target.value)}
-                      className="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg p-2.5 text-sm"
-                    >
-                      <option>Fresher / Student</option>
-                      <option>Graduate / Postgraduate</option>
-                      <option>Experienced Professional</option>
-                      <option>Career Changer</option>
-                      <option>Return-to-Work Candidate</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium mb-1">Experience Level (Optional)</label>
-                    <select
-                      value={experienceLevel}
-                      onChange={(e) => setExperienceLevel(e.target.value)}
-                      className="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg p-2.5 text-sm"
-                    >
-                      <option>Entry / 0–1 yrs</option>
-                      <option>Junior / 1–3 yrs</option>
-                      <option>Mid-Level / 3–6 yrs</option>
-                      <option>Senior / 6+ yrs</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium mb-1">Target Role (Optional)</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Junior Data Analyst"
-                      value={targetRole}
-                      onChange={(e) => setTargetRole(e.target.value)}
-                      className="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg p-2.5 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium mb-1">Location Preference (Optional)</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Remote, New Delhi, Bangalore"
-                      value={locationPreference}
-                      onChange={(e) => setLocationPreference(e.target.value)}
-                      className="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg p-2.5 text-sm"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium mb-1">Target Job Description (Optional)</label>
-                  <textarea
-                    rows={3}
-                    placeholder="Paste a job description to compare required skills..."
-                    value={jobDescription}
-                    onChange={(e) => setJobDescription(e.target.value)}
-                    className="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg p-2.5 text-sm"
-                  />
-                </div>
-
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 py-2.5 px-4 rounded-lg">
-                  <span className="flex items-center gap-2">
-                    <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-                    {isLoggedIn
-                      ? saveConsent
-                        ? "Consent active: report summary will be saved to your account history."
-                        : "History saving is paused by your privacy preference."
-                      : "Guest mode: files are processed temporarily and never stored."}
-                  </span>
-                  <span className="flex items-center gap-1.5 text-amber-700 dark:text-amber-300 font-medium">
-                    <Zap className="w-3.5 h-3.5" />
-                    ~2 min analysis
-                  </span>
-                </div>
-
-                {error && <p className="text-red-600 dark:text-red-400 text-sm">{error}</p>}
-
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full bg-blue-600 text-white py-3 rounded-xl font-semibold hover:bg-blue-700 disabled:opacity-50 transition shadow-sm"
-                >
-                  {loading ? "Analyzing your resume..." : "Analyze Resume"}
-                </button>
-              </form>
-
-              {report && (
-                <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-4">
-                  <div className="flex items-center justify-between gap-4">
-                    <div>
-                      <h3 className="text-xl font-bold">Analysis Complete</h3>
-                      <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-                        {report.score_explanation}
-                      </p>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <span className="text-3xl font-bold text-blue-600 dark:text-blue-400">
-                        {report.overall_readiness_score !== null
-                          ? `${report.overall_readiness_score}/100`
-                          : "N/A"}
-                      </span>
-                      <p className="text-xs text-slate-500">Guidance Score</p>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <button
-                      onClick={() => handleTabChange("dashboard")}
-                      className="w-full bg-slate-900 dark:bg-blue-600 text-white py-3 rounded-xl font-semibold hover:bg-slate-800 dark:hover:bg-blue-700 transition"
-                    >
-                      {isLoggedIn
-                        ? "View Full Report Dashboard"
-                        : "Log In to View Full Report"}
-                    </button>
-                    <button
-                      onClick={() => setActiveTab("jobs")}
-                      className="w-full border border-slate-200 dark:border-slate-700 py-3 rounded-xl font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition"
-                    >
-                      Find Matching Live Jobs →
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* TAB 2: JOB PREFERENCES & LIVE JOBS */}
-          {activeTab === "jobs" && (
-            <JobsPortal
-              careerStage={careerStage}
-              setCareerStage={setCareerStage}
-              targetRole={targetRole}
-              setTargetRole={setTargetRole}
-              locationPreference={locationPreference}
-              setLocationPreference={setLocationPreference}
-              report={report}
+      {activeTab !== "auth" && (
+        <>
+          {/* Desktop Persistent Sidebar */}
+          <div className="hidden lg:block relative z-20 shrink-0">
+            <Sidebar
+              activeTab={activeTab}
+              setActiveTab={handleTabChange}
+              isLoggedIn={isLoggedIn}
+              userName={userName}
+              userEmail={userEmail}
+              onOpenAuth={() => openAuthWindow("", activeTab)}
+              onLogout={handleLogout}
+              hasReport={!!report}
+              history={history}
+              historyCount={history.length}
+              onOpenHistoryReport={(item) => {
+                setReport(item.report);
+                setActiveFileName(item.fileName);
+                setTargetRole(item.targetRole);
+                setActiveTab("dashboard");
+              }}
+              theme={theme}
+              onToggleTheme={handleToggleTheme}
             />
-          )}
+          </div>
 
-          {/* TAB 3: MY HISTORY + CONSENT CONTROLS */}
-          {activeTab === "history" && isLoggedIn && (
-            <div className="space-y-4">
-              {/* Consent Control Card */}
-              <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4">
-                <div>
-                  <h3 className="font-bold text-base">History Saving Consent</h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    When enabled, analysis reports (not raw resume files) are saved to your account.
-                  </p>
-                </div>
-                <button
-                  onClick={handleToggleConsent}
-                  className={`px-4 py-2 rounded-xl text-xs font-semibold transition ${
-                    saveConsent
-                      ? "bg-emerald-600 text-white hover:bg-emerald-700"
-                      : "bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
-                  }`}
+          {/* Mobile & Tablet Slide-Over Sidebar Drawer */}
+          <AnimatePresence>
+            {mobileMenuOpen && (
+              <div className="lg:hidden fixed inset-0 z-50 flex">
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="fixed inset-0 bg-black/50 backdrop-blur-xs"
+                />
+                <motion.div
+                  initial={{ x: -272 }}
+                  animate={{ x: 0 }}
+                  exit={{ x: -272 }}
+                  transition={{ duration: 0.3, ease: BASE_EASE }}
+                  className="relative z-10 h-full"
                 >
-                  {saveConsent ? "Consent Enabled ✓" : "Consent Paused (Click to Enable)"}
+                  <Sidebar
+                    activeTab={activeTab}
+                    setActiveTab={handleTabChange}
+                    isLoggedIn={isLoggedIn}
+                    userName={userName}
+                    userEmail={userEmail}
+                    onOpenAuth={() => {
+                      setMobileMenuOpen(false);
+                      openAuthWindow("", activeTab);
+                    }}
+                    onLogout={handleLogout}
+                    hasReport={!!report}
+                    history={history}
+                    historyCount={history.length}
+                    onOpenHistoryReport={(item) => {
+                      setMobileMenuOpen(false);
+                      setReport(item.report);
+                      setActiveFileName(item.fileName);
+                      setTargetRole(item.targetRole);
+                      setActiveTab("dashboard");
+                    }}
+                    theme={theme}
+                    onToggleTheme={handleToggleTheme}
+                    onCloseMobile={() => setMobileMenuOpen(false)}
+                  />
+                </motion.div>
+              </div>
+            )}
+          </AnimatePresence>
+        </>
+      )}
+
+      {/* Main Content Area */}
+      <main className="relative z-10 flex-1 min-w-0 p-4 sm:p-6 lg:p-10 overflow-x-hidden">
+        <div className="max-w-5xl mx-auto space-y-6">
+          {/* Mobile & Tablet Top Bar */}
+          {activeTab !== "auth" && (
+            <div className="style-glass lg:hidden flex items-center justify-between gap-3 rounded-2xl px-4 py-2.5">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => setMobileMenuOpen(true)}
+                  aria-label="Open navigation menu"
+                  className="p-2 rounded-lg bg-zinc-100 dark:bg-[#1F1F1F] border border-zinc-200 dark:border-[#272727] text-zinc-800 dark:text-zinc-200"
+                >
+                  <List size={18} weight="bold" />
                 </button>
+                <div className="flex items-center gap-2 min-w-0">
+                  <BrandLogo size={28} />
+                  <span className="title-4 text-zinc-950 dark:text-white truncate">
+                    SkilScop PulseAI
+                  </span>
+                </div>
               </div>
 
-              {/* Saved History List */}
-              <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-4">
+              <button
+                type="button"
+                onClick={handleToggleTheme}
+                aria-label="Toggle theme"
+                className="p-2 rounded-lg bg-zinc-100 dark:bg-[#1F1F1F] border border-zinc-200 dark:border-[#272727] text-zinc-700 dark:text-zinc-200 shrink-0"
+              >
+                {theme === "dark" ? (
+                  <Moon size={16} weight="fill" className="text-blue-400" />
+                ) : (
+                  <Sun size={16} weight="fill" className="text-amber-500" />
+                )}
+              </button>
+            </div>
+          )}
+          {authNotice && activeTab !== "auth" && (
+            <div className="p-4 bg-amber-50 dark:bg-[#1F1F1F] border border-amber-200 dark:border-[#272727] text-amber-800 dark:text-amber-300 rounded-xl caption-1">
+              {authNotice}
+            </div>
+          )}
+
+          <AnimatePresence mode="wait">
+            {/* DEDICATED AUTH WINDOW */}
+            {activeTab === "auth" && (
+              <AuthPage
+                key="auth"
+                theme={theme}
+                initialError={authNotice}
+                onBack={() => {
+                  setAuthNotice("");
+                  setActiveTab(returnTab === "dashboard" && !report ? "analyze" : returnTab);
+                }}
+                onAuthSuccess={() => {
+                  setAuthNotice("");
+                  setActiveTab(
+                    returnTab === "dashboard" && !report ? "analyze" : returnTab
+                  );
+                }}
+              />
+            )}
+
+            {/* TAB 0: HOME LANDING PAGE */}
+            {activeTab === "home" && (
+              <HomeView
+                key="home"
+                theme={theme}
+                onStartAnalyze={() => setActiveTab("analyze")}
+                onExploreJobs={() => setActiveTab("jobs")}
+              />
+            )}
+
+            {/* TAB 1: ANALYZE RESUME (Single Box + Template Preview Below) */}
+            {activeTab === "analyze" && (
+              <motion.div
+                key="analyze"
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.3, ease: BASE_EASE }}
+                className="space-y-8"
+              >
+                <div>
+                  <h2 className="heading-4 text-zinc-950 dark:text-white">
+                    {isLoggedIn ? `Hello, ${userName}` : "Analyze your resume"}
+                  </h2>
+                  <p className="body-6 text-zinc-600 dark:text-zinc-400">
+                    Upload your CV from your device or Google Drive (PDF, DOCX, or photo) for fast, explainable feedback.
+                  </p>
+                </div>
+
+                {/* Single Upload & Analyze Container */}
+                <form
+                  onSubmit={handleSubmit}
+                  className="style-spatial p-6 md:p-8 rounded-2xl space-y-5"
+                >
+                  <ResumeDropzone
+                    file={file}
+                    onFileSelect={(chosen) => {
+                      setFile(chosen);
+                      setError("");
+                    }}
+                    driveUrl={driveUrl}
+                    onDriveUrlChange={(val) => {
+                      setDriveUrl(val);
+                      setError("");
+                    }}
+                    sourceMode={sourceMode}
+                    onSourceModeChange={(mode) => {
+                      setSourceMode(mode);
+                      setError("");
+                    }}
+                  />
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block caption-1 mb-1">Domain / field (optional)</label>
+                      <select
+                        value={domain}
+                        onChange={(e) => setDomain(e.target.value)}
+                        className="style-neu-input w-full rounded-lg p-2.5 body-6"
+                      >
+                        {DOMAINS.map((d) => (
+                          <option key={d} value={d}>
+                            {d}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block caption-1 mb-1">Career stage (optional)</label>
+                      <select
+                        value={careerStage}
+                        onChange={(e) => setCareerStage(e.target.value)}
+                        className="style-neu-input w-full rounded-lg p-2.5 body-6"
+                      >
+                        <option>Fresher / Student</option>
+                        <option>Graduate / Postgraduate</option>
+                        <option>Experienced Professional</option>
+                        <option>Career Changer</option>
+                        <option>Return-to-Work Candidate</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block caption-1 mb-1">Experience level (optional)</label>
+                      <select
+                        value={experienceLevel}
+                        onChange={(e) => setExperienceLevel(e.target.value)}
+                        className="style-neu-input w-full rounded-lg p-2.5 body-6"
+                      >
+                        <option>Entry / 0–1 yrs</option>
+                        <option>Junior / 1–3 yrs</option>
+                        <option>Mid-Level / 3–6 yrs</option>
+                        <option>Senior / 6+ yrs</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block caption-1 mb-1">Target role (optional)</label>
+                      <input
+                        type="text"
+                        placeholder="e.g. Junior Data Analyst"
+                        value={targetRole}
+                        onChange={(e) => setTargetRole(e.target.value)}
+                        className="style-neu-input w-full rounded-lg p-2.5 body-6"
+                      />
+                    </div>
+
+                    <div className="md:col-span-2">
+                      <label className="block caption-1 mb-1">Location preference (optional)</label>
+                      <input
+                        type="text"
+                        placeholder="e.g. Remote, New Delhi, Bangalore"
+                        value={locationPreference}
+                        onChange={(e) => setLocationPreference(e.target.value)}
+                        className="style-neu-input w-full rounded-lg p-2.5 body-6"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block caption-1 mb-1">
+                      Target job description (optional)
+                    </label>
+                    <textarea
+                      rows={3}
+                      placeholder="Paste a job description to compare required skills and keywords..."
+                      value={jobDescription}
+                      onChange={(e) => setJobDescription(e.target.value)}
+                      className="style-neu-input w-full rounded-lg p-2.5 body-6"
+                    />
+                  </div>
+
+                  {isLoggedIn && (
+                    <label className="flex items-center gap-2 caption-4 text-zinc-600 dark:text-zinc-300 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={saveConsent}
+                        onChange={(e) => setSaveConsent(e.target.checked)}
+                        className="rounded border-zinc-300"
+                      />
+                      <span>
+                        Save this analysis report privately under {userEmail} (raw file is never saved).
+                      </span>
+                    </label>
+                  )}
+
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-zinc-50 dark:bg-[#1F1F1F] border border-zinc-200 dark:border-[#272727] caption-4 text-zinc-600 dark:text-zinc-300 py-2.5 px-4 rounded-xl">
+                    <span className="flex items-center gap-2">
+                      <ShieldCheck size={16} weight="fill" className="text-emerald-600 shrink-0" />
+                      Files are processed temporarily and never logged.
+                    </span>
+                    <span className="flex items-center gap-1.5 text-amber-700 dark:text-amber-400">
+                      <Lightning size={15} weight="fill" />
+                      About 2 min analysis
+                    </span>
+                  </div>
+
+                  {error && (
+                    <p className="caption-1 text-red-600 dark:text-red-400">{error}</p>
+                  )}
+
+                  <motion.button
+                    whileHover={{ scale: loading ? 1 : 1.01 }}
+                    whileTap={{ scale: loading ? 1 : 0.98 }}
+                    type="submit"
+                    disabled={loading}
+                    className="style-skeuo-btn w-full bg-blue-600 hover:bg-blue-700 text-white py-2.5 px-3 rounded-lg button-md disabled:opacity-50 transition-colors duration-300 flex items-center justify-center gap-2"
+                  >
+                    <Sparkle size={18} weight="fill" />
+                    <span>{loading ? "Analyzing your resume..." : "Analyze resume"}</span>
+                  </motion.button>
+                </form>
+
+                {/* Animated Multi-Step Progress Loader */}
+                {loading && <AnalysisProgress />}
+
+                {/* Real Result Summary Card */}
+                {!loading && report && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.35, ease: BASE_EASE }}
+                    className="style-brutal bg-white dark:bg-[#181818] p-6 rounded-xl space-y-4"
+                  >
+                    <div className="flex items-center justify-between gap-4">
+                      <div>
+                        <h3 className="heading-5 text-zinc-950 dark:text-white">
+                          Analysis complete
+                        </h3>
+                        <p className="body-6 text-zinc-600 dark:text-zinc-400 mt-1">
+                          {report.score_explanation}
+                        </p>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <span className="heading-4 font-mono text-blue-600 dark:text-blue-400">
+                          {report.overall_readiness_score !== null
+                            ? `${report.overall_readiness_score}/100`
+                            : "N/A"}
+                        </span>
+                        <p className="caption-5 text-zinc-500">Guidance score</p>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <button
+                        type="button"
+                        onClick={() => handleTabChange("dashboard")}
+                        className="style-skeuo-btn w-full bg-blue-600 hover:bg-blue-700 text-white py-2.5 px-3 rounded-lg button-md transition-colors duration-300"
+                      >
+                        {isLoggedIn
+                          ? "Open full resume review dashboard"
+                          : "Log in to open resume review dashboard"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab("jobs")}
+                        className="w-full border border-zinc-200 dark:border-[#272727] bg-zinc-50 dark:bg-[#1F1F1F] py-2.5 px-3 rounded-lg button-md hover:bg-zinc-100 dark:hover:bg-[#272727] transition-colors duration-300"
+                      >
+                        Find matching live jobs →
+                      </button>
+                    </div>
+                  </motion.div>
+                )}
+
+                {/* Bottom Template Preview showing how the Review Dashboard will look */}
+                <ReviewTemplatePreview />
+              </motion.div>
+            )}
+
+            {/* TAB 2: JOB PREFERENCES & LIVE JOBS */}
+            {activeTab === "jobs" && (
+              <motion.div
+                key="jobs"
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.3, ease: BASE_EASE }}
+              >
+                <JobsPortal
+                  careerStage={careerStage}
+                  setCareerStage={setCareerStage}
+                  targetRole={targetRole}
+                  setTargetRole={setTargetRole}
+                  locationPreference={locationPreference}
+                  setLocationPreference={setLocationPreference}
+                  report={report}
+                />
+              </motion.div>
+            )}
+
+            {/* TAB 3: MY HISTORY */}
+            {activeTab === "history" && isLoggedIn && (
+              <motion.div
+                key="history"
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.3, ease: BASE_EASE }}
+                className="style-clay p-6 rounded-2xl space-y-4"
+              >
                 <div className="flex items-center justify-between">
-                  <h3 className="text-xl font-bold">My Saved Analysis History</h3>
+                  <div>
+                    <h3 className="heading-5">My analysis history</h3>
+                    <p className="caption-5 text-zinc-500 dark:text-zinc-400">
+                      Stored privately under {userEmail}
+                    </p>
+                  </div>
                   {history.length > 0 && (
                     <button
-                      onClick={handleClearHistory}
-                      className="text-xs text-red-600 dark:text-red-400 hover:underline font-medium"
+                      type="button"
+                      onClick={handleClearAllHistory}
+                      className="caption-3 text-red-600 dark:text-red-400 hover:underline"
                     >
-                      Delete All History
+                      Delete all history
                     </button>
                   )}
                 </div>
 
                 {history.length === 0 ? (
-                  <p className="text-sm text-slate-500 py-6 text-center">
-                    No saved analyses yet. Analyze a resume with consent enabled to store it here.
+                  <p className="body-6 text-zinc-500 py-6 text-center">
+                    No saved analyses yet. Analyze a resume while logged in to save it here.
                   </p>
                 ) : (
                   <div className="space-y-3">
-                    {history.map((item) => (
-                      <div
+                    {history.map((item, idx) => (
+                      <motion.div
                         key={item.id}
-                        className="flex flex-wrap items-center justify-between gap-4 p-4 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700"
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: idx * 0.04, ease: BASE_EASE }}
+                        className="flex flex-wrap items-center justify-between gap-4 p-4 bg-zinc-50 dark:bg-[#1F1F1F] rounded-xl border border-zinc-200 dark:border-[#272727]"
                       >
                         <div>
-                          <p className="font-semibold">{item.fileName}</p>
-                          <p className="text-xs text-slate-500 dark:text-slate-400">
-                            {item.date} • Target: {item.targetRole}
+                          <p className="title-4">{item.fileName}</p>
+                          <p className="caption-5 text-zinc-500 dark:text-zinc-400">
+                            {item.date} · Target: {item.targetRole}
                           </p>
                         </div>
                         <div className="flex items-center gap-3">
-                          <span className="font-bold text-blue-600 dark:text-blue-400">
+                          <span className="title-4 font-mono text-blue-600 dark:text-blue-400">
                             {item.score !== null ? `${item.score}/100` : "N/A"}
                           </span>
                           <button
+                            type="button"
                             onClick={() => {
                               setReport(item.report);
+                              setActiveFileName(item.fileName);
+                              setTargetRole(item.targetRole);
                               setActiveTab("dashboard");
                             }}
-                            className="flex items-center gap-1 px-3 py-1.5 bg-blue-600 text-white rounded-lg text-xs font-medium hover:bg-blue-700"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 bg-blue-600 text-white rounded-lg caption-3 hover:bg-blue-700"
                           >
-                            <ExternalLink className="w-3.5 h-3.5" />
+                            <ArrowSquareOut size={14} />
                             Open
                           </button>
                           <button
+                            type="button"
                             onClick={() => handleDeleteHistoryItem(item.id)}
-                            className="p-1.5 text-slate-400 hover:text-red-600"
+                            className="p-1.5 text-zinc-400 hover:text-red-600"
                             title="Delete"
                           >
-                            <Trash2 className="w-4 h-4" />
+                            <Trash size={16} />
                           </button>
                         </div>
-                      </div>
+                      </motion.div>
                     ))}
                   </div>
                 )}
-              </div>
-            </div>
-          )}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </main>
 
-      {/* FULL REPORT DASHBOARD MODAL (Only when logged in) */}
-      {activeTab === "dashboard" && isLoggedIn && report && (
-        <ReportDashboard
-          report={report}
-          onClose={() => setActiveTab("analyze")}
-          onDownloadPdf={handleDownloadPdf}
-          onDownloadDocx={handleDownloadDocx}
-        />
-      )}
-
-      {/* REAL LOGIN / SIGN UP MODAL */}
-      {showAuthModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 w-full max-w-md rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 p-6 space-y-5 relative">
-            <button
-              onClick={() => setShowAuthModal(false)}
-              className="absolute top-4 right-4 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
-            >
-              <X className="w-5 h-5" />
-            </button>
-
-            <div className="text-center space-y-1">
-              <h3 className="text-xl font-bold">SkilScop-PulseAI</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Sign in to access your Full Report Dashboard & Saved History
-              </p>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthMode("login");
-                  setAuthFormError("");
-                }}
-                className={`py-2 rounded-lg text-sm font-semibold transition ${
-                  authMode === "login"
-                    ? "bg-blue-600 text-white shadow-sm"
-                    : "text-slate-600 dark:text-slate-300"
-                }`}
-              >
-                Login
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthMode("signup");
-                  setAuthFormError("");
-                }}
-                className={`py-2 rounded-lg text-sm font-semibold transition ${
-                  authMode === "signup"
-                    ? "bg-blue-600 text-white shadow-sm"
-                    : "text-slate-600 dark:text-slate-300"
-                }`}
-              >
-                Sign Up
-              </button>
-            </div>
-
-            <form onSubmit={handleAuthSubmit} className="space-y-3">
-              {authMode === "signup" && (
-                <input
-                  type="text"
-                  placeholder="Full Name"
-                  value={authInputName}
-                  onChange={(e) => setAuthInputName(e.target.value)}
-                  required
-                  className="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg p-2.5 text-sm"
-                />
-              )}
-              <input
-                type="email"
-                placeholder="Email Address"
-                value={authEmail}
-                onChange={(e) => setAuthEmail(e.target.value)}
-                required
-                className="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg p-2.5 text-sm"
-              />
-              <input
-                type="password"
-                placeholder="Password"
-                value={authPassword}
-                onChange={(e) => setAuthPassword(e.target.value)}
-                required
-                className="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg p-2.5 text-sm"
-              />
-
-              {authMode === "signup" && (
-                <label className="flex items-start gap-2 text-xs text-slate-600 dark:text-slate-300 pt-1">
-                  <input
-                    type="checkbox"
-                    checked={authConsent}
-                    onChange={(e) => setAuthConsent(e.target.checked)}
-                    className="mt-0.5"
-                  />
-                  <span>
-                    I consent to saving my analysis reports to My History (raw CV files are never stored).
-                  </span>
-                </label>
-              )}
-
-              {authFormError && (
-                <p className="text-red-600 dark:text-red-400 text-xs font-medium">
-                  {authFormError}
-                </p>
-              )}
-
-              <button
-                type="submit"
-                className="w-full bg-blue-600 text-white py-2.5 rounded-xl font-semibold hover:bg-blue-700 transition"
-              >
-                {authMode === "login" ? "Login" : "Create Account"}
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
+      {/* FULL REPORT DASHBOARD MODAL */}
+      <AnimatePresence>
+        {activeTab === "dashboard" && isLoggedIn && report && (
+          <ReportDashboard
+            report={report}
+            fileName={activeFileName || file?.name}
+            filePreviewUrl={filePreviewUrl}
+            filePreviewType={filePreviewType}
+            targetRole={targetRole || domain}
+            onClose={() => setActiveTab("analyze")}
+            onDownloadPdf={handleDownloadPdf}
+            onDownloadDocx={handleDownloadDocx}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }
