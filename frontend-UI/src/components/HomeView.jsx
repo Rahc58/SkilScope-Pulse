@@ -14,7 +14,7 @@ import {
   X,
 } from "@phosphor-icons/react";
 import TaglineReveal from "./TaglineReveal";
-import FacetGlassHero from "./FacetGlassHero";
+import Hero from "./Hero";
 
 const BASE_EASE = [0.22, 1, 0.36, 1];
 
@@ -145,9 +145,9 @@ export default function HomeView({
         Skip to main content
       </a>
 
-      {/* 1. FACET 3D VORONOI GLASS HERO STAGE (No follow/nav bar inside hero) */}
+      {/* 1. RESPONSIVE SHARD HERO (Theme-adaptive, container-query responsive) */}
       <section id="hero-section">
-        <FacetGlassHero onStartAnalyze={onStartAnalyze} theme={theme} />
+        <Hero onAnalyze={onStartAnalyze} />
       </section>
 
       {/* 2. PROBLEM TO SOLUTION */}
@@ -166,10 +166,10 @@ export default function HomeView({
             <WarningCircle size={16} weight="duotone" />
             <span>Why applications stall</span>
           </div>
-          <h2 className="heading-5 text-zinc-950 dark:text-white">
+          <h2 className="heading-5 text-[var(--sp-text)]">
             Most resume tools hand you a single vague score
           </h2>
-          <p className="body-6 text-zinc-600 dark:text-zinc-400">
+          <p className="body-6 text-[var(--sp-text-muted)]">
             Candidates often hear nothing back because bullet points list routine duties, tables
             scramble PDF text extraction, or missing evidence hides real skills.
           </p>
@@ -180,14 +180,14 @@ export default function HomeView({
           transition={{ duration: 0.3, ease: BASE_EASE }}
           className="style-spatial rounded-2xl p-6 space-y-3"
         >
-          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-[#1F1F1F] border border-emerald-200 dark:border-[#272727] caption-3 text-emerald-800 dark:text-emerald-400">
+          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-[#1F1F1F] border border-emerald-200 dark:border-[#272727] caption-3 text-emerald-800 dark:text-emerald-300">
             <CheckCircle size={16} weight="duotone" />
             <span>The SkilScop PulseAI approach</span>
           </div>
-          <h2 className="heading-5 text-zinc-950 dark:text-white">
+          <h2 className="heading-5 text-[var(--sp-text)]">
             Transparent evidence checks you control
           </h2>
-          <p className="body-6 text-zinc-600 dark:text-zinc-400">
+          <p className="body-6 text-[var(--sp-text-muted)]">
             Every issue points to the exact sentence in your CV, explains why it matters, and lets
             you accept, edit, or dismiss changes before exporting.
           </p>
@@ -203,8 +203,8 @@ export default function HomeView({
         className="space-y-6"
       >
         <div className="max-w-[680px] space-y-2">
-          <p className="caption-3 text-blue-600 dark:text-blue-400">Benefits</p>
-          <h2 className="heading-3 text-zinc-950 dark:text-white">
+          <p className="caption-3 text-[var(--sp-accent-text)]">Benefits</p>
+          <h2 className="heading-3 text-[var(--sp-text)]">
             Practical fixes across writing, structure, and role fit
           </h2>
         </div>
@@ -225,8 +225,8 @@ export default function HomeView({
                 <div className={`w-10 h-10 rounded-lg border flex items-center justify-center ${item.accent}`}>
                   <Icon size={20} weight="duotone" />
                 </div>
-                <h3 className="title-2 text-zinc-950 dark:text-white">{item.title}</h3>
-                <p className="body-6 text-zinc-600 dark:text-zinc-400">{item.detail}</p>
+                <h3 className="title-2 text-[var(--sp-text)]">{item.title}</h3>
+                <p className="body-6 text-[var(--sp-text-muted)]">{item.detail}</p>
               </motion.div>
             );
           })}
@@ -245,8 +245,8 @@ export default function HomeView({
         className="space-y-6"
       >
         <div className="max-w-[680px] space-y-2">
-          <p className="caption-3 text-blue-600 dark:text-blue-400">How it works</p>
-          <h2 className="heading-3 text-zinc-950 dark:text-white">
+          <p className="caption-3 text-[var(--sp-accent-text)]">How it works</p>
+          <h2 className="heading-3 text-[var(--sp-text)]">
             From raw CV upload to verified next steps
           </h2>
         </div>
@@ -259,11 +259,11 @@ export default function HomeView({
               transition={{ duration: 0.3, ease: BASE_EASE }}
               className="style-clay rounded-2xl p-6 space-y-3"
             >
-              <span className="inline-block font-mono caption-3 px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-[#1F1F1F] border border-blue-200 dark:border-[#272727] text-blue-700 dark:text-blue-400">
+              <span className="inline-block font-mono caption-3 px-2.5 py-1 rounded-lg bg-[var(--sp-surface-muted)] border border-[var(--sp-border)] text-[var(--sp-accent-text)]">
                 Step {step.step}
               </span>
-              <h3 className="title-2 text-zinc-950 dark:text-white">{step.title}</h3>
-              <p className="body-6 text-zinc-600 dark:text-zinc-400">{step.desc}</p>
+              <h3 className="title-2 text-[var(--sp-text)]">{step.title}</h3>
+              <p className="body-6 text-[var(--sp-text-muted)]">{step.desc}</p>
             </motion.div>
           ))}
         </div>
@@ -283,10 +283,10 @@ export default function HomeView({
               <Users size={18} weight="duotone" />
             </div>
             <div>
-              <h3 className="title-2 text-zinc-950 dark:text-white">
+              <h3 className="title-2 text-[var(--sp-text)]">
                 Built for every career stage
               </h3>
-              <p className="caption-5 text-zinc-500 dark:text-zinc-400">
+              <p className="caption-5 text-[var(--sp-text-muted)]">
                 Feedback adapts to your experience level without penalizing career gaps
               </p>
             </div>
@@ -302,7 +302,7 @@ export default function HomeView({
             ].map((group) => (
               <span
                 key={group}
-                className="caption-4 px-3 py-1.5 rounded-lg bg-zinc-50 dark:bg-[#1F1F1F] border border-zinc-200 dark:border-[#272727] text-zinc-800 dark:text-zinc-200"
+                className="caption-4 px-3 py-1.5 rounded-lg bg-[var(--sp-surface-muted)] border border-[var(--sp-border)] text-[var(--sp-text)]"
               >
                 {group}
               </span>
@@ -310,44 +310,44 @@ export default function HomeView({
           </div>
         </div>
 
-        {/* Interactive Candidate Feedback Card (Replaces raw {{testimonial}} text) */}
+        {/* Interactive Candidate Feedback Card */}
         <div className="style-clay rounded-2xl p-6 space-y-4">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-lg bg-emerald-50 dark:bg-[#1F1F1F] border border-emerald-200 dark:border-[#272727] flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+            <div className="w-9 h-9 rounded-lg bg-emerald-50 dark:bg-[#1F1F1F] border border-emerald-200 dark:border-[#272727] flex items-center justify-center text-emerald-700 dark:text-emerald-300">
               <ChatCircleText size={18} weight="duotone" />
             </div>
             <div>
-              <h3 className="title-2 text-zinc-950 dark:text-white">
+              <h3 className="title-2 text-[var(--sp-text)]">
                 Candidate feedback
               </h3>
-              <p className="caption-5 text-zinc-500 dark:text-zinc-400">
+              <p className="caption-5 text-[var(--sp-text-muted)]">
                 Share how SkilScop PulseAI helped improve your resume
               </p>
             </div>
           </div>
 
           <form onSubmit={handleFeedbackSubmit} className="space-y-3">
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1">
               {[1, 2, 3, 4, 5].map((starVal) => (
                 <button
                   key={starVal}
                   type="button"
                   onClick={() => setFbRating(starVal)}
                   aria-label={`Rate ${starVal} out of 5`}
-                  className="p-1 rounded hover:scale-110 transition-transform"
+                  className="touch-target w-11 h-11 inline-flex items-center justify-center rounded-lg hover:bg-[var(--sp-surface-muted)] transition-colors"
                 >
                   <Star
-                    size={18}
+                    size={20}
                     weight={starVal <= fbRating ? "fill" : "regular"}
                     className={
                       starVal <= fbRating
                         ? "text-amber-500"
-                        : "text-zinc-300 dark:text-zinc-600"
+                        : "text-[var(--sp-text-muted)]"
                     }
                   />
                 </button>
               ))}
-              <span className="caption-5 text-zinc-500 dark:text-zinc-400 ml-1">
+              <span className="caption-4 text-[var(--sp-text-muted)] ml-1">
                 {fbRating}/5 rating
               </span>
             </div>
@@ -355,6 +355,7 @@ export default function HomeView({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <input
                 type="text"
+                aria-label="Your name (optional)"
                 placeholder="Your name (optional)"
                 value={fbName}
                 onChange={(e) => setFbName(e.target.value)}
@@ -362,6 +363,7 @@ export default function HomeView({
               />
               <input
                 type="text"
+                aria-label="Target role (optional)"
                 placeholder="Target role (optional)"
                 value={fbRole}
                 onChange={(e) => setFbRole(e.target.value)}
@@ -369,9 +371,10 @@ export default function HomeView({
               />
             </div>
 
-            <div className="flex gap-2">
+            <div className="flex flex-col sm:flex-row gap-2">
               <input
                 type="text"
+                aria-label="Write short feedback on your resume scan"
                 placeholder="Write short feedback on your resume scan..."
                 value={fbText}
                 onChange={(e) => setFbText(e.target.value)}
@@ -379,7 +382,7 @@ export default function HomeView({
               />
               <button
                 type="submit"
-                className="px-3 py-2 rounded-lg bg-zinc-950 dark:bg-white text-white dark:text-black button-sm hover:opacity-90 transition-opacity shrink-0"
+                className="touch-target px-5 py-2.5 rounded-xl bg-[var(--sp-accent)] hover:bg-[var(--sp-accent-hover)] text-white button-sm transition-colors shrink-0"
               >
                 Post
               </button>
@@ -387,7 +390,7 @@ export default function HomeView({
           </form>
 
           {feedbackList.length === 0 ? (
-            <p className="caption-5 text-zinc-500 dark:text-zinc-400 pt-1">
+            <p className="caption-5 text-[var(--sp-text-muted)] pt-1">
               No reviews posted in this session yet. Submit feedback above to preview it here.
             </p>
           ) : (
@@ -395,17 +398,17 @@ export default function HomeView({
               {feedbackList.map((fb) => (
                 <div
                   key={fb.id}
-                  className="p-3 rounded-xl bg-zinc-50 dark:bg-[#1F1F1F] border border-zinc-200 dark:border-[#272727] space-y-1"
+                  className="p-3 rounded-xl bg-[var(--sp-surface-muted)] border border-[var(--sp-border)] space-y-1"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="caption-3 text-zinc-900 dark:text-white">
+                    <span className="caption-3 text-[var(--sp-text)]">
                       {fb.name} · {fb.role}
                     </span>
-                    <span className="caption-5 text-amber-600 dark:text-amber-400">
+                    <span className="caption-5 text-amber-700 dark:text-amber-300">
                       {"★".repeat(fb.rating)}
                     </span>
                   </div>
-                  <p className="caption-2 text-zinc-600 dark:text-zinc-400">{fb.comment}</p>
+                  <p className="caption-2 text-[var(--sp-text-muted)]">{fb.comment}</p>
                 </div>
               ))}
             </div>
@@ -422,8 +425,8 @@ export default function HomeView({
         className="space-y-6"
       >
         <div className="max-w-[680px] space-y-2">
-          <p className="caption-3 text-blue-600 dark:text-blue-400">FAQ</p>
-          <h2 className="heading-3 text-zinc-950 dark:text-white">
+          <p className="caption-3 text-[var(--sp-accent-text)]">FAQ</p>
+          <h2 className="heading-3 text-[var(--sp-text)]">
             Common questions answered clearly
           </h2>
         </div>
@@ -440,18 +443,18 @@ export default function HomeView({
                   type="button"
                   aria-expanded={isOpen}
                   onClick={() => setOpenFaq(isOpen ? -1 : idx)}
-                  className="w-full flex items-center justify-between gap-4 p-4 text-left title-3 text-zinc-950 dark:text-white hover:bg-zinc-50 dark:hover:bg-[#1F1F1F] transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-blue-600"
+                  className="w-full min-h-[52px] flex items-center justify-between gap-4 p-4 text-left title-3 text-[var(--sp-text)] hover:bg-[var(--sp-surface-muted)] transition-colors duration-200"
                 >
                   <span>{item.q}</span>
                   <CaretDown
                     size={18}
-                    className={`shrink-0 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    className={`shrink-0 transition-transform duration-300 ${
                       isOpen ? "rotate-180" : "rotate-0"
                     }`}
                   />
                 </button>
                 {isOpen && (
-                  <div className="px-4 pb-4 body-6 text-zinc-600 dark:text-zinc-400">
+                  <div className="px-4 pb-4 body-6 text-[var(--sp-text-muted)]">
                     {item.a}
                   </div>
                 )}
@@ -466,23 +469,23 @@ export default function HomeView({
         {...scrollReveal}
         viewport={{ once: true, amount: 0.05 }}
         transition={{ duration: 0.65, ease: BASE_EASE }}
-        className="style-spatial rounded-2xl p-8 space-y-6 text-center"
+        className="style-spatial rounded-2xl p-6 sm:p-8 space-y-6 text-center"
       >
         <div className="max-w-[680px] mx-auto space-y-3">
-          <h2 className="heading-3 text-zinc-950 dark:text-white">
+          <h2 className="heading-3 text-[var(--sp-text)]">
             Ready to review your resume with clear evidence
           </h2>
-          <p className="body-3 text-zinc-600 dark:text-zinc-400">
+          <p className="body-3 text-[var(--sp-text-muted)]">
             Free guest scanning. Delete saved Supabase history anytime. No hiring claims or
             invented metrics.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center justify-center gap-3">
+        <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3">
           <button
             type="button"
             onClick={onStartAnalyze}
-            className="style-skeuo-btn inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white button-md py-2 px-3 rounded-lg transition duration-300 focus-visible:ring-2 focus-visible:ring-blue-600"
+            className="style-skeuo-btn w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 bg-[var(--sp-accent)] hover:bg-[var(--sp-accent-hover)] text-white button-md py-2.5 px-5 rounded-xl transition duration-200"
           >
             <span>Analyze your resume</span>
             <ArrowRight size={18} weight="bold" />
@@ -491,7 +494,7 @@ export default function HomeView({
           <button
             type="button"
             onClick={onExploreJobs}
-            className="style-glass inline-flex items-center gap-2 hover:bg-white/80 dark:hover:bg-[#272727] text-zinc-950 dark:text-white button-md py-2 px-3 rounded-lg transition duration-300 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-blue-600"
+            className="style-glass w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 hover:bg-[var(--sp-surface-muted)] text-[var(--sp-text)] button-md py-2.5 px-5 rounded-xl transition duration-200 active:scale-[0.98]"
           >
             <Briefcase size={18} />
             <span>Browse live jobs</span>
@@ -499,22 +502,22 @@ export default function HomeView({
         </div>
       </motion.section>
 
-      <footer className="style-glass rounded-2xl px-6 py-4 flex flex-wrap items-center justify-between gap-4">
-        <span className="caption-4 text-zinc-500 dark:text-zinc-400">
+      <footer className="style-glass rounded-2xl px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+        <span className="caption-4 text-[var(--sp-text-muted)]">
           SkilScop PulseAI · Explainable CV review and career guidance
         </span>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => setLegalModal("privacy")}
-            className="caption-4 text-zinc-600 dark:text-zinc-300 hover:underline focus-visible:ring-2 focus-visible:ring-blue-600 rounded"
+            className="touch-target px-2.5 py-2 caption-4 text-[var(--sp-text)] hover:underline rounded-lg"
           >
             Privacy policy
           </button>
           <button
             type="button"
             onClick={() => setLegalModal("terms")}
-            className="caption-4 text-zinc-600 dark:text-zinc-300 hover:underline focus-visible:ring-2 focus-visible:ring-blue-600 rounded"
+            className="touch-target px-2.5 py-2 caption-4 text-[var(--sp-text)] hover:underline rounded-lg"
           >
             Terms of use
           </button>
@@ -523,21 +526,21 @@ export default function HomeView({
 
       {legalModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#181818] border border-zinc-200 dark:border-[#272727] rounded-2xl max-w-md w-full p-6 space-y-4">
+          <div className="bg-[var(--sp-surface)] border border-[var(--sp-border)] rounded-2xl max-w-md w-full p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="title-2 text-zinc-950 dark:text-white">
+              <h3 className="title-2 text-[var(--sp-text)]">
                 {legalModal === "privacy" ? "Privacy policy" : "Terms of use"}
               </h3>
               <button
                 type="button"
                 onClick={() => setLegalModal(null)}
-                className="p-1 rounded-lg text-zinc-500 hover:text-zinc-900 dark:hover:text-white"
+                className="touch-target w-11 h-11 inline-flex items-center justify-center rounded-xl text-[var(--sp-text)] hover:bg-[var(--sp-surface-muted)] border border-[var(--sp-border)]"
                 aria-label="Close legal dialog"
               >
                 <X size={18} />
               </button>
             </div>
-            <p className="body-6 text-zinc-600 dark:text-zinc-400">
+            <p className="body-6 text-[var(--sp-text-muted)]">
               {legalModal === "privacy"
                 ? "Uploaded PDF, DOCX, and photo files are processed temporarily for analysis and are never stored in logs or the database. Logged in users control saving and deleting their structured reports in Supabase."
                 : "SkilScop PulseAI provides educational and guidance feedback on resume structure, writing quality, and role fit. Scores do not represent employer hiring decisions or guaranteed ATS outcomes."}

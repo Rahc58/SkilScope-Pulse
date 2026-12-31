@@ -44,8 +44,8 @@ function Word({ text, index, prefersReduced }) {
       }}
       className={`inline-block mr-2 ${
         active
-          ? "opacity-100 translate-y-0 text-zinc-950 dark:text-white"
-          : "opacity-25 translate-y-1 text-zinc-950 dark:text-white"
+          ? "opacity-100 translate-y-0 text-[var(--sp-text)]"
+          : "opacity-35 translate-y-1 text-[var(--sp-text)]"
       }`}
     >
       {text}

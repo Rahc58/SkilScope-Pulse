@@ -1,18 +1,21 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
+  Briefcase,
+  ChartDonut,
+  ClockCounterClockwise,
+  FileText,
+  House,
   Lightning,
-  List,
-  Moon,
-  Sun,
   Trash,
   ArrowSquareOut,
   ShieldCheck,
   Sparkle,
 } from "@phosphor-icons/react";
-import { supabase } from "./lib/supabase";
-import Sidebar from "./components/Sidebar";
-import BrandLogo from "./components/BrandLogo";
+import { supabase, isSupabaseConfigured } from "./lib/supabase";
+import { API_BASE_URL, formatApiError } from "./lib/api";
+import AppShell from "./components/AppShell";
+import { SidebarFooter } from "./components/Sidebar";
 import ReportDashboard from "./components/ReportDashboard";
 import JobsPortal from "./components/JobsPortal";
 import HomeView from "./components/HomeView";
@@ -41,7 +44,6 @@ export default function App() {
   const [activeTab, setActiveTab] = useState("home");
   const [returnTab, setReturnTab] = useState("home");
   const [theme, setTheme] = useState("light");
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Single-container Resume Upload (Device + Google Drive + Photo/PDF/DOCX)
   const [sourceMode, setSourceMode] = useState("device");
@@ -73,9 +75,10 @@ export default function App() {
   const userName = user?.user_metadata?.full_name || user?.email?.split("@")[0] || "User";
   const userEmail = user?.email || "";
 
-  // Sync theme class on <html>
+  // Sync both class="dark" and data-theme="dark" on <html>
   useEffect(() => {
     document.documentElement.classList.toggle("dark", theme === "dark");
+    document.documentElement.setAttribute("data-theme", theme);
   }, [theme]);
 
   // Create object URL for live PDF or Photo preview in Resume Review Dashboard
@@ -90,8 +93,20 @@ export default function App() {
     setFilePreviewType("");
   }, [file]);
 
-  // Listen to Supabase Auth session
+  // Listen to Supabase Auth session & handle OAuth callback errors cleanly
   useEffect(() => {
+    const searchParams = new URLSearchParams(window.location.search);
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const oauthErrDesc =
+      searchParams.get("error_description") || hashParams.get("error_description");
+    if (oauthErrDesc) {
+      setAuthNotice(oauthErrDesc);
+      setActiveTab("auth");
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+
+    if (!isSupabaseConfigured) return;
+
     supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user ?? null);
     });
@@ -105,7 +120,7 @@ export default function App() {
 
   // Load user's saved analyses from Supabase when logged in
   useEffect(() => {
-    if (!user) {
+    if (!user || !isSupabaseConfigured) {
       setHistory([]);
       return;
     }
@@ -113,6 +128,7 @@ export default function App() {
   }, [user]);
 
   const fetchUserHistory = async (userId) => {
+    if (!isSupabaseConfigured) return;
     const { data, error: dbError } = await supabase
       .from("analyses")
       .select("id, file_name, target_role, overall_score, report_json, created_at")
@@ -134,7 +150,7 @@ export default function App() {
   };
 
   const saveAnalysisToSupabase = async (analysisReport, fileName) => {
-    if (!user || !saveConsent) return;
+    if (!user || !saveConsent || !isSupabaseConfigured) return;
     const { data, error: insertError } = await supabase
       .from("analyses")
       .insert({
@@ -204,7 +220,7 @@ export default function App() {
     const labelName = usingDrive ? "Google Drive Resume" : file.name;
 
     try {
-      const res = await fetch("http://localhost:8000/analyze", {
+      const res = await fetch(`${API_BASE_URL}/analyze`, {
         method: "POST",
         body: formData,
       });
@@ -215,7 +231,7 @@ export default function App() {
       setActiveFileName(labelName);
       await saveAnalysisToSupabase(data, labelName);
     } catch (err) {
-      setError(err.message);
+      setError(formatApiError(err, "Resume analysis failed."));
     } finally {
       setLoading(false);
     }
@@ -223,38 +239,48 @@ export default function App() {
 
   const handleDownloadPdf = async () => {
     if (!report) return;
-    const res = await fetch("http://localhost:8000/export-pdf", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(report),
-    });
-    const blob = await res.blob();
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "skilscop-pulseai-report.pdf";
-    a.click();
-    window.URL.revokeObjectURL(url);
+    try {
+      const res = await fetch(`${API_BASE_URL}/export-pdf`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(report),
+      });
+      if (!res.ok) throw new Error("PDF export failed.");
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "skilscop-pulseai-report.pdf";
+      a.click();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(formatApiError(err, "PDF export failed."));
+    }
   };
 
   const handleDownloadDocx = async (approvedEdits) => {
     if (!report) return;
-    const res = await fetch("http://localhost:8000/export-docx", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        summary: report.resume_summary || report.score_explanation,
-        skills: (report.skills_found || []).map((s) => s.skill),
-        approved_edits: approvedEdits,
-      }),
-    });
-    const blob = await res.blob();
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "skilscop-pulseai-revised-notes.docx";
-    a.click();
-    window.URL.revokeObjectURL(url);
+    try {
+      const res = await fetch(`${API_BASE_URL}/export-docx`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          summary: report.resume_summary || report.score_explanation,
+          skills: (report.skills_found || []).map((s) => s.skill),
+          approved_edits: approvedEdits,
+        }),
+      });
+      if (!res.ok) throw new Error("DOCX export failed.");
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "skilscop-pulseai-revised-notes.docx";
+      a.click();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(formatApiError(err, "DOCX export failed."));
+    }
   };
 
   const openAuthWindow = (notice = "", nextTab = activeTab) => {
@@ -309,148 +335,84 @@ export default function App() {
     }
   };
 
-  return (
-    <div className="relative min-h-screen text-zinc-900 dark:text-zinc-100 flex transition-colors duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]">
-      <AppBackground />
+  const navItems = [
+    {
+      id: "home",
+      label: "Home",
+      shortLabel: "Home",
+      icon: House,
+      active: activeTab === "home",
+      onClick: () => handleTabChange("home"),
+    },
+    {
+      id: "analyze",
+      label: "Analyze resume",
+      shortLabel: "Analyze",
+      icon: FileText,
+      active: activeTab === "analyze",
+      onClick: () => handleTabChange("analyze"),
+    },
+    {
+      id: "jobs",
+      label: "Live job match",
+      shortLabel: "Jobs",
+      icon: Briefcase,
+      active: activeTab === "jobs",
+      onClick: () => handleTabChange("jobs"),
+    },
+    {
+      id: "dashboard",
+      label: "Dashboard",
+      shortLabel: "Report",
+      icon: ChartDonut,
+      active: activeTab === "dashboard",
+      badge: report ? "Ready" : null,
+      locked: !isLoggedIn,
+      onClick: () => handleTabChange("dashboard"),
+    },
+    {
+      id: "history",
+      label: "My history",
+      shortLabel: "History",
+      icon: ClockCounterClockwise,
+      active: activeTab === "history",
+      badge: isLoggedIn && history.length > 0 ? String(history.length) : null,
+      locked: !isLoggedIn,
+      onClick: () => handleTabChange("history"),
+    },
+  ];
 
-      {activeTab !== "auth" && (
-        <>
-          {/* Desktop Persistent Sidebar */}
-          <div className="hidden lg:block relative z-20 shrink-0">
-            <Sidebar
-              activeTab={activeTab}
-              setActiveTab={handleTabChange}
-              isLoggedIn={isLoggedIn}
-              userName={userName}
-              userEmail={userEmail}
-              onOpenAuth={() => openAuthWindow("", activeTab)}
-              onLogout={handleLogout}
-              hasReport={!!report}
-              history={history}
-              historyCount={history.length}
-              onOpenHistoryReport={(item) => {
-                setReport(item.report);
-                setActiveFileName(item.fileName);
-                setTargetRole(item.targetRole);
-                setActiveTab("dashboard");
-              }}
-              theme={theme}
-              onToggleTheme={handleToggleTheme}
-            />
-          </div>
-
-          {/* Mobile & Tablet Slide-Over Sidebar Drawer */}
-          <AnimatePresence>
-            {mobileMenuOpen && (
-              <div className="lg:hidden fixed inset-0 z-50 flex">
-                <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="fixed inset-0 bg-black/50 backdrop-blur-xs"
-                />
-                <motion.div
-                  initial={{ x: -272 }}
-                  animate={{ x: 0 }}
-                  exit={{ x: -272 }}
-                  transition={{ duration: 0.3, ease: BASE_EASE }}
-                  className="relative z-10 h-full"
-                >
-                  <Sidebar
-                    activeTab={activeTab}
-                    setActiveTab={handleTabChange}
-                    isLoggedIn={isLoggedIn}
-                    userName={userName}
-                    userEmail={userEmail}
-                    onOpenAuth={() => {
-                      setMobileMenuOpen(false);
-                      openAuthWindow("", activeTab);
-                    }}
-                    onLogout={handleLogout}
-                    hasReport={!!report}
-                    history={history}
-                    historyCount={history.length}
-                    onOpenHistoryReport={(item) => {
-                      setMobileMenuOpen(false);
-                      setReport(item.report);
-                      setActiveFileName(item.fileName);
-                      setTargetRole(item.targetRole);
-                      setActiveTab("dashboard");
-                    }}
-                    theme={theme}
-                    onToggleTheme={handleToggleTheme}
-                    onCloseMobile={() => setMobileMenuOpen(false)}
-                  />
-                </motion.div>
-              </div>
-            )}
-          </AnimatePresence>
-        </>
+  const mainContent = (
+    <div className="max-w-5xl mx-auto space-y-6">
+      {authNotice && activeTab !== "auth" && (
+        <div
+          role="status"
+          className="p-4 bg-amber-50 dark:bg-amber-950/35 border border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200 rounded-xl caption-1"
+        >
+          {authNotice}
+        </div>
       )}
 
-      {/* Main Content Area */}
-      <main className="relative z-10 flex-1 min-w-0 p-4 sm:p-6 lg:p-10 overflow-x-hidden">
-        <div className="max-w-5xl mx-auto space-y-6">
-          {/* Mobile & Tablet Top Bar */}
-          {activeTab !== "auth" && (
-            <div className="style-glass lg:hidden flex items-center justify-between gap-3 rounded-2xl px-4 py-2.5">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <button
-                  type="button"
-                  onClick={() => setMobileMenuOpen(true)}
-                  aria-label="Open navigation menu"
-                  className="p-2 rounded-lg bg-zinc-100 dark:bg-[#1F1F1F] border border-zinc-200 dark:border-[#272727] text-zinc-800 dark:text-zinc-200"
-                >
-                  <List size={18} weight="bold" />
-                </button>
-                <div className="flex items-center gap-2 min-w-0">
-                  <BrandLogo size={28} />
-                  <span className="title-4 text-zinc-950 dark:text-white truncate">
-                    SkilScop PulseAI
-                  </span>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleToggleTheme}
-                aria-label="Toggle theme"
-                className="p-2 rounded-lg bg-zinc-100 dark:bg-[#1F1F1F] border border-zinc-200 dark:border-[#272727] text-zinc-700 dark:text-zinc-200 shrink-0"
-              >
-                {theme === "dark" ? (
-                  <Moon size={16} weight="fill" className="text-blue-400" />
-                ) : (
-                  <Sun size={16} weight="fill" className="text-amber-500" />
-                )}
-              </button>
-            </div>
-          )}
-          {authNotice && activeTab !== "auth" && (
-            <div className="p-4 bg-amber-50 dark:bg-[#1F1F1F] border border-amber-200 dark:border-[#272727] text-amber-800 dark:text-amber-300 rounded-xl caption-1">
-              {authNotice}
-            </div>
-          )}
-
-          <AnimatePresence mode="wait">
-            {/* DEDICATED AUTH WINDOW */}
-            {activeTab === "auth" && (
-              <AuthPage
-                key="auth"
-                theme={theme}
-                initialError={authNotice}
-                onBack={() => {
-                  setAuthNotice("");
-                  setActiveTab(returnTab === "dashboard" && !report ? "analyze" : returnTab);
-                }}
-                onAuthSuccess={() => {
-                  setAuthNotice("");
-                  setActiveTab(
-                    returnTab === "dashboard" && !report ? "analyze" : returnTab
-                  );
-                }}
-              />
-            )}
+      <AnimatePresence mode="wait">
+        {/* DEDICATED AUTH WINDOW */}
+        {activeTab === "auth" && (
+          <AuthPage
+            key="auth"
+            theme={theme}
+            onToggleTheme={handleToggleTheme}
+            initialError={authNotice}
+            onBack={() => {
+              setAuthNotice("");
+              setActiveTab(returnTab === "dashboard" && !report ? "analyze" : returnTab);
+            }}
+            onAuthSuccess={() => {
+              setAuthNotice("");
+              setActiveTab(
+                returnTab === "dashboard" && !report ? "analyze" : returnTab
+              );
+            }}
+          />
+        )}
 
             {/* TAB 0: HOME LANDING PAGE */}
             {activeTab === "home" && (
@@ -473,10 +435,10 @@ export default function App() {
                 className="space-y-8"
               >
                 <div>
-                  <h2 className="heading-4 text-zinc-950 dark:text-white">
+                  <h2 className="heading-4 text-[var(--sp-text)]">
                     {isLoggedIn ? `Hello, ${userName}` : "Analyze your resume"}
                   </h2>
-                  <p className="body-6 text-zinc-600 dark:text-zinc-400">
+                  <p className="body-6 text-[var(--sp-text-muted)] mt-1">
                     Upload your CV from your device or Google Drive (PDF, DOCX, or photo) for fast, explainable feedback.
                   </p>
                 </div>
@@ -586,12 +548,12 @@ export default function App() {
                   </div>
 
                   {isLoggedIn && (
-                    <label className="flex items-center gap-2 caption-4 text-zinc-600 dark:text-zinc-300 cursor-pointer">
+                    <label className="flex items-center gap-2.5 min-h-[44px] caption-4 text-[var(--sp-text)] cursor-pointer">
                       <input
                         type="checkbox"
                         checked={saveConsent}
                         onChange={(e) => setSaveConsent(e.target.checked)}
-                        className="rounded border-zinc-300"
+                        className="w-4 h-4 rounded border-[var(--sp-border)]"
                       />
                       <span>
                         Save this analysis report privately under {userEmail} (raw file is never saved).
@@ -599,19 +561,24 @@ export default function App() {
                     </label>
                   )}
 
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-zinc-50 dark:bg-[#1F1F1F] border border-zinc-200 dark:border-[#272727] caption-4 text-zinc-600 dark:text-zinc-300 py-2.5 px-4 rounded-xl">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-[var(--sp-surface-muted)] border border-[var(--sp-border)] caption-4 text-[var(--sp-text-muted)] py-2.5 px-4 rounded-xl">
                     <span className="flex items-center gap-2">
-                      <ShieldCheck size={16} weight="fill" className="text-emerald-600 shrink-0" />
+                      <ShieldCheck size={16} weight="fill" className="text-emerald-700 dark:text-emerald-400 shrink-0" />
                       Files are processed temporarily and never logged.
                     </span>
-                    <span className="flex items-center gap-1.5 text-amber-700 dark:text-amber-400">
+                    <span className="flex items-center gap-1.5 text-amber-800 dark:text-amber-300 font-semibold">
                       <Lightning size={15} weight="fill" />
                       About 2 min analysis
                     </span>
                   </div>
 
                   {error && (
-                    <p className="caption-1 text-red-600 dark:text-red-400">{error}</p>
+                    <div
+                      role="alert"
+                      className="p-3.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-300 dark:border-red-800 text-red-800 dark:text-red-200 caption-1"
+                    >
+                      {error}
+                    </div>
                   )}
 
                   <motion.button
@@ -619,7 +586,7 @@ export default function App() {
                     whileTap={{ scale: loading ? 1 : 0.98 }}
                     type="submit"
                     disabled={loading}
-                    className="style-skeuo-btn w-full bg-blue-600 hover:bg-blue-700 text-white py-2.5 px-3 rounded-lg button-md disabled:opacity-50 transition-colors duration-300 flex items-center justify-center gap-2"
+                    className="style-skeuo-btn w-full min-h-[48px] bg-[var(--sp-accent)] hover:bg-[var(--sp-accent-hover)] text-white py-2.5 px-4 rounded-xl button-md transition-colors duration-200 flex items-center justify-center gap-2"
                   >
                     <Sparkle size={18} weight="fill" />
                     <span>{loading ? "Analyzing your resume..." : "Analyze resume"}</span>
@@ -660,7 +627,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => handleTabChange("dashboard")}
-                        className="style-skeuo-btn w-full bg-blue-600 hover:bg-blue-700 text-white py-2.5 px-3 rounded-lg button-md transition-colors duration-300"
+                        className="style-skeuo-btn w-full min-h-[48px] bg-[var(--sp-accent)] hover:bg-[var(--sp-accent-hover)] text-white py-2.5 px-4 rounded-xl button-md transition-colors duration-200"
                       >
                         {isLoggedIn
                           ? "Open full resume review dashboard"
@@ -669,7 +636,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => setActiveTab("jobs")}
-                        className="w-full border border-zinc-200 dark:border-[#272727] bg-zinc-50 dark:bg-[#1F1F1F] py-2.5 px-3 rounded-lg button-md hover:bg-zinc-100 dark:hover:bg-[#272727] transition-colors duration-300"
+                        className="w-full min-h-[48px] border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] text-[var(--sp-text)] py-2.5 px-4 rounded-xl button-md hover:bg-[var(--sp-surface)] transition-colors duration-200"
                       >
                         Find matching live jobs →
                       </button>
@@ -713,10 +680,10 @@ export default function App() {
                 transition={{ duration: 0.3, ease: BASE_EASE }}
                 className="style-clay p-6 rounded-2xl space-y-4"
               >
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h3 className="heading-5">My analysis history</h3>
-                    <p className="caption-5 text-zinc-500 dark:text-zinc-400">
+                    <h3 className="heading-5 text-[var(--sp-text)]">My analysis history</h3>
+                    <p className="caption-5 text-[var(--sp-text-muted)]">
                       Stored privately under {userEmail}
                     </p>
                   </div>
@@ -724,7 +691,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={handleClearAllHistory}
-                      className="caption-3 text-red-600 dark:text-red-400 hover:underline"
+                      className="touch-target px-3 py-2 rounded-xl caption-3 text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/30"
                     >
                       Delete all history
                     </button>
@@ -732,7 +699,7 @@ export default function App() {
                 </div>
 
                 {history.length === 0 ? (
-                  <p className="body-6 text-zinc-500 py-6 text-center">
+                  <p className="body-6 text-[var(--sp-text-muted)] py-6 text-center">
                     No saved analyses yet. Analyze a resume while logged in to save it here.
                   </p>
                 ) : (
@@ -743,16 +710,16 @@ export default function App() {
                         initial={{ opacity: 0, y: 8 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: idx * 0.04, ease: BASE_EASE }}
-                        className="flex flex-wrap items-center justify-between gap-4 p-4 bg-zinc-50 dark:bg-[#1F1F1F] rounded-xl border border-zinc-200 dark:border-[#272727]"
+                        className="flex flex-wrap items-center justify-between gap-4 p-4 bg-[var(--sp-surface-muted)] rounded-xl border border-[var(--sp-border)]"
                       >
-                        <div>
-                          <p className="title-4">{item.fileName}</p>
-                          <p className="caption-5 text-zinc-500 dark:text-zinc-400">
+                        <div className="min-w-0">
+                          <p className="title-4 text-[var(--sp-text)] truncate">{item.fileName}</p>
+                          <p className="caption-5 text-[var(--sp-text-muted)]">
                             {item.date} · Target: {item.targetRole}
                           </p>
                         </div>
-                        <div className="flex items-center gap-3">
-                          <span className="title-4 font-mono text-blue-600 dark:text-blue-400">
+                        <div className="flex items-center gap-2.5">
+                          <span className="title-4 font-mono text-[var(--sp-accent-text)]">
                             {item.score !== null ? `${item.score}/100` : "N/A"}
                           </span>
                           <button
@@ -763,7 +730,7 @@ export default function App() {
                               setTargetRole(item.targetRole);
                               setActiveTab("dashboard");
                             }}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 bg-blue-600 text-white rounded-lg caption-3 hover:bg-blue-700"
+                            className="touch-target inline-flex items-center gap-1.5 px-3.5 py-2 bg-[var(--sp-accent)] text-white rounded-xl caption-3 hover:bg-[var(--sp-accent-hover)]"
                           >
                             <ArrowSquareOut size={14} />
                             Open
@@ -771,7 +738,8 @@ export default function App() {
                           <button
                             type="button"
                             onClick={() => handleDeleteHistoryItem(item.id)}
-                            className="p-1.5 text-zinc-400 hover:text-red-600"
+                            aria-label={`Delete ${item.fileName}`}
+                            className="touch-target w-11 h-11 inline-flex items-center justify-center rounded-xl text-[var(--sp-text-muted)] hover:text-red-600 hover:bg-[var(--sp-surface)]"
                             title="Delete"
                           >
                             <Trash size={16} />
@@ -783,9 +751,45 @@ export default function App() {
                 )}
               </motion.div>
             )}
-          </AnimatePresence>
-        </div>
-      </main>
+      </AnimatePresence>
+    </div>
+  );
+
+  return (
+    <div className="relative min-h-screen text-zinc-900 dark:text-zinc-100 transition-colors duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]">
+      <AppBackground />
+
+      {activeTab === "auth" ? (
+        <main className="main">{mainContent}</main>
+      ) : (
+        <AppShell
+          items={navItems}
+          theme={theme}
+          onToggleTheme={handleToggleTheme}
+          onBrandClick={() => handleTabChange("home")}
+          footer={
+            <SidebarFooter
+              isLoggedIn={isLoggedIn}
+              userName={userName}
+              userEmail={userEmail}
+              onOpenAuth={() => openAuthWindow("", activeTab)}
+              onLogout={handleLogout}
+              history={history}
+              onOpenHistoryReport={(item) => {
+                setReport(item.report);
+                setActiveFileName(item.fileName);
+                setTargetRole(item.targetRole);
+                setActiveTab("dashboard");
+              }}
+              setActiveTab={handleTabChange}
+              theme={theme}
+              onToggleTheme={handleToggleTheme}
+            />
+          }
+        >
+          {mainContent}
+        </AppShell>
+      )}
 
       {/* FULL REPORT DASHBOARD MODAL */}
       <AnimatePresence>

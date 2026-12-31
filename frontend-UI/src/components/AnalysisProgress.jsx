@@ -34,28 +34,30 @@ export default function AnalysisProgress() {
     <motion.div
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-blue-200 dark:border-blue-800/60 shadow-sm space-y-5"
+      role="status"
+      aria-live="polite"
+      className="style-clay p-6 rounded-2xl space-y-5"
     >
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <Loader2 className="w-4 h-4 text-blue-600 animate-spin" />
-            <span>Analyzing Your Resume...</span>
+          <h3 className="text-base font-bold text-[var(--sp-text)] flex items-center gap-2">
+            <Loader2 className="w-4 h-4 text-[var(--sp-accent-text)] animate-spin" />
+            <span>Analyzing your resume...</span>
           </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+          <p className="text-xs text-[var(--sp-text-muted)] mt-0.5">
             {elapsed > 25
               ? "Still analyzing — detailed reviews can take up to ~2 minutes."
               : "Usually completes in under a minute."}
           </p>
         </div>
-        <span className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-2.5 py-1 rounded-full">
+        <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--sp-accent-text)] bg-[var(--sp-surface-muted)] border border-[var(--sp-border)] px-2.5 py-1 rounded-full">
           <Clock className="w-3.5 h-3.5" />
           {elapsed}s
         </span>
       </div>
 
-      {/* Smooth Animated Progress Bar */}
-      <div className="h-2 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+      {/* Progress Bar */}
+      <div className="h-2 w-full bg-[var(--sp-surface-muted)] rounded-full overflow-hidden">
         <motion.div
           className="h-full bg-gradient-to-r from-blue-600 via-cyan-500 to-emerald-500 rounded-full"
           initial={{ width: "8%" }}
@@ -72,34 +74,34 @@ export default function AnalysisProgress() {
           return (
             <motion.div
               key={step.label}
-              initial={{ opacity: 0.5, x: -4 }}
+              initial={{ opacity: 0.6, x: -4 }}
               animate={{
-                opacity: isDone || isActive ? 1 : 0.45,
+                opacity: isDone || isActive ? 1 : 0.65,
                 x: 0,
               }}
               className={`flex items-start gap-3 p-3 rounded-xl border transition-colors ${
                 isActive
-                  ? "bg-blue-50/70 dark:bg-blue-950/30 border-blue-200 dark:border-blue-800"
+                  ? "bg-blue-50/80 dark:bg-blue-950/35 border-blue-300 dark:border-blue-800"
                   : isDone
-                  ? "bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-200/70 dark:border-emerald-900/50"
-                  : "bg-slate-50/50 dark:bg-slate-800/30 border-slate-200/60 dark:border-slate-800"
+                  ? "bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-200 dark:border-emerald-900"
+                  : "bg-[var(--sp-surface-muted)] border-[var(--sp-border)]"
               }`}
             >
               <div className="mt-0.5 shrink-0">
                 {isDone ? (
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                  <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-300" />
                 ) : isActive ? (
-                  <Loader2 className="w-4 h-4 text-blue-600 dark:text-blue-400 animate-spin" />
+                  <Loader2 className="w-4 h-4 text-[var(--sp-accent-text)] animate-spin" />
                 ) : (
-                  <div className="w-4 h-4 rounded-full border-2 border-slate-300 dark:border-slate-600" />
+                  <div className="w-4 h-4 rounded-full border-2 border-[var(--sp-border)]" />
                 )}
               </div>
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+                <p className="text-sm font-semibold text-[var(--sp-text)]">
                   {step.label}
                 </p>
                 {isActive && (
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  <p className="text-xs text-[var(--sp-text-muted)] mt-0.5">
                     {step.detail}
                   </p>
                 )}

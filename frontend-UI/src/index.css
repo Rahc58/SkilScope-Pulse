@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
+@import "./styles/responsive.css";
 @import "./styles/ui-themes.css";
 
 @custom-variant dark (&:is(.dark *));
@@ -138,11 +139,21 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground antialiased;
+    background-color: var(--sp-bg);
+    color: var(--sp-text);
+    -webkit-font-smoothing: antialiased;
     font-style: normal;
   }
   html {
     @apply font-sans scroll-smooth;
+  }
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--sp-accent-text);
+    outline-offset: 2px;
   }
 }
 

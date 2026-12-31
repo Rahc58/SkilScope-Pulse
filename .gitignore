@@ -24,3 +24,6 @@ dist-ssr/
 *.log
 .DS_Store
 Thumbs.db
+
+
+push-to-github.ps1

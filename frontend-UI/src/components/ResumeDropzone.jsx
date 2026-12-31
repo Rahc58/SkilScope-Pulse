@@ -68,30 +68,30 @@ export default function ResumeDropzone({
     <div className="space-y-4">
       {/* Source & Multi-format Selector Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex items-center gap-1.5 p-1 rounded-xl bg-zinc-100 dark:bg-[#1F1F1F] border border-zinc-200 dark:border-[#272727]">
+        <div className="inline-flex items-center gap-1.5 p-1 rounded-xl bg-[var(--sp-surface-muted)] border border-[var(--sp-border)]">
           <button
             type="button"
             onClick={() => onSourceModeChange?.("device")}
-            className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg caption-3 transition-colors duration-200 ${
+            className={`touch-target inline-flex items-center gap-2 px-3.5 py-2 rounded-lg caption-3 transition-colors duration-200 ${
               sourceMode === "device"
-                ? "bg-white dark:bg-[#181818] text-zinc-950 dark:text-white shadow-sm"
-                : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white"
+                ? "bg-[var(--sp-surface)] text-[var(--sp-text)] shadow-sm"
+                : "text-[var(--sp-text-muted)] hover:text-[var(--sp-text)]"
             }`}
           >
-            <Desktop size={15} weight="bold" />
+            <Desktop size={16} weight="bold" />
             <span>From device</span>
           </button>
 
           <button
             type="button"
             onClick={() => onSourceModeChange?.("drive")}
-            className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg caption-3 transition-colors duration-200 ${
+            className={`touch-target inline-flex items-center gap-2 px-3.5 py-2 rounded-lg caption-3 transition-colors duration-200 ${
               sourceMode === "drive"
-                ? "bg-white dark:bg-[#181818] text-zinc-950 dark:text-white shadow-sm"
-                : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white"
+                ? "bg-[var(--sp-surface)] text-[var(--sp-text)] shadow-sm"
+                : "text-[var(--sp-text-muted)] hover:text-[var(--sp-text)]"
             }`}
           >
-            <GoogleLogo size={15} weight="bold" className="text-blue-600 dark:text-blue-400" />
+            <GoogleLogo size={16} weight="bold" className="text-[var(--sp-accent-text)]" />
             <span>Google Drive</span>
           </button>
         </div>
@@ -101,7 +101,7 @@ export default function ResumeDropzone({
           {["PDF", "DOCX", "PNG / JPG Photo"].map((fmt) => (
             <span
               key={fmt}
-              className="caption-5 px-2.5 py-1 rounded-lg bg-zinc-100 dark:bg-[#1F1F1F] border border-zinc-200 dark:border-[#272727] text-zinc-600 dark:text-zinc-300"
+              className="caption-5 px-2.5 py-1 rounded-lg bg-[var(--sp-surface-muted)] border border-[var(--sp-border)] text-[var(--sp-text-muted)]"
             >
               {fmt}
             </span>
@@ -118,37 +118,37 @@ export default function ResumeDropzone({
           animate={{
             scale: isDragging ? 1.01 : 1,
           }}
-          transition={{ duration: 0.3, ease: BASE_EASE }}
-          className={`relative overflow-hidden flex flex-col items-center justify-center border-2 border-dashed rounded-2xl p-8 cursor-pointer transition-colors text-center ${
+          transition={{ duration: 0.25, ease: BASE_EASE }}
+          className={`relative overflow-hidden flex flex-col items-center justify-center border-2 border-dashed rounded-2xl p-6 sm:p-8 cursor-pointer transition-colors text-center min-h-[180px] ${
             isDragging
-              ? "border-blue-600 bg-blue-50/80 dark:bg-[#1F1F1F]"
-              : "border-zinc-300 dark:border-[#272727] bg-zinc-50/80 dark:bg-[#1F1F1F]/60 hover:bg-zinc-100/70 dark:hover:bg-[#1F1F1F]"
+              ? "border-[var(--sp-accent)] bg-blue-50/80 dark:bg-blue-950/30"
+              : "border-[var(--sp-border)] bg-[var(--sp-surface-muted)]/70 hover:bg-[var(--sp-surface-muted)]"
           }`}
         >
           <div className="relative mb-3 flex items-center justify-center">
             <motion.div
               animate={isDragging ? { x: -14, rotate: -8 } : { x: -8, rotate: -4 }}
-              transition={{ duration: 0.3, ease: BASE_EASE }}
-              className="absolute w-12 h-14 rounded-xl bg-blue-100 dark:bg-[#272727] border border-blue-200 dark:border-[#313131]"
+              transition={{ duration: 0.25, ease: BASE_EASE }}
+              className="absolute w-12 h-14 rounded-xl bg-blue-100 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800"
             />
             <motion.div
               animate={isDragging ? { x: 14, rotate: 8 } : { x: 8, rotate: 4 }}
-              transition={{ duration: 0.3, ease: BASE_EASE }}
-              className="absolute w-12 h-14 rounded-xl bg-emerald-100 dark:bg-[#272727] border border-emerald-200 dark:border-[#313131]"
+              transition={{ duration: 0.25, ease: BASE_EASE }}
+              className="absolute w-12 h-14 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800"
             />
             <motion.div
               animate={isDragging ? { y: -4, scale: 1.06 } : { y: 0, scale: 1 }}
-              transition={{ duration: 0.3, ease: BASE_EASE }}
-              className="relative z-10 w-14 h-14 rounded-2xl bg-white dark:bg-[#181818] border border-zinc-200 dark:border-[#272727] shadow-sm flex items-center justify-center"
+              transition={{ duration: 0.25, ease: BASE_EASE }}
+              className="relative z-10 w-14 h-14 rounded-2xl bg-[var(--sp-surface)] border border-[var(--sp-border)] shadow-sm flex items-center justify-center"
             >
-              <CloudArrowUp size={28} weight="duotone" className="text-blue-600 dark:text-blue-400" />
+              <CloudArrowUp size={28} weight="duotone" className="text-[var(--sp-accent-text)]" />
             </motion.div>
           </div>
 
-          <span className="title-3 text-zinc-950 dark:text-white">
+          <span className="title-3 text-[var(--sp-text)]">
             {isDragging ? "Drop your resume here" : "Upload your CV or resume"}
           </span>
-          <span className="caption-4 text-zinc-500 dark:text-zinc-400 mt-1">
+          <span className="caption-4 text-[var(--sp-text-muted)] mt-1">
             Drag and drop or click to choose PDF, DOCX, or a clear photo (PNG, JPG, WEBP · Max 5MB)
           </span>
 
@@ -166,13 +166,13 @@ export default function ResumeDropzone({
 
       {/* MODE B: GOOGLE DRIVE LINK UPLOAD */}
       {sourceMode === "drive" && (
-        <div className="rounded-2xl border border-zinc-200 dark:border-[#272727] bg-zinc-50 dark:bg-[#1F1F1F] p-5 space-y-3">
+        <div className="rounded-2xl border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] p-5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <p className="title-4 text-zinc-950 dark:text-white">
+              <p className="title-4 text-[var(--sp-text)]">
                 Import from Google Drive
               </p>
-              <p className="caption-5 text-zinc-500 dark:text-zinc-400">
+              <p className="caption-5 text-[var(--sp-text-muted)]">
                 Paste a shared Google Drive file link or Google Doc URL (set access to Anyone with the link)
               </p>
             </div>
@@ -180,7 +180,7 @@ export default function ResumeDropzone({
               href="https://drive.google.com"
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-[#181818] border border-zinc-200 dark:border-[#272727] caption-3 text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-[#272727]"
+              className="touch-target inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[var(--sp-surface)] border border-[var(--sp-border)] caption-3 text-[var(--sp-text)] hover:bg-[var(--sp-surface-muted)]"
             >
               <span>Open Google Drive</span>
               <ArrowSquareOut size={14} />
@@ -188,32 +188,40 @@ export default function ResumeDropzone({
           </div>
 
           <div className="relative">
-            <LinkSimple size={16} className="text-zinc-400 absolute left-3 top-3" />
+            <LinkSimple size={16} className="text-[var(--sp-text-muted)] absolute left-3 top-3.5" />
             <input
               type="url"
+              aria-label="Google Drive file URL"
               placeholder="https://drive.google.com/file/d/..."
               value={driveUrl}
               onChange={(e) => {
                 onFileSelect(null);
                 onDriveUrlChange?.(e.target.value);
               }}
-              className="w-full pl-9 pr-3 py-2.5 rounded-lg bg-white dark:bg-[#181818] border border-zinc-200 dark:border-[#272727] body-6"
+              className="style-neu-input w-full pl-9 pr-3 py-2.5 rounded-lg body-6"
             />
           </div>
         </div>
       )}
 
-      {/* Selected Device File Pill */}
+      {/* Selected Device File Pill / Empty Cue */}
+      {sourceMode === "device" && !file && (
+        <p className="caption-5 text-[var(--sp-text-muted)]">
+          No file selected yet. Choose a PDF, DOCX, or photo resume above to begin.
+        </p>
+      )}
+
       <AnimatePresence>
         {sourceMode === "device" && file && (
           <motion.div
             initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
+            role={isTooLarge ? "alert" : "status"}
             className={`flex items-center justify-between gap-3 px-4 py-3 rounded-xl border text-sm ${
               isTooLarge
-                ? "bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-800 text-red-700 dark:text-red-300"
-                : "bg-white dark:bg-[#1F1F1F] border-zinc-200 dark:border-[#272727]"
+                ? "bg-red-50 dark:bg-red-950/30 border-red-300 dark:border-red-800 text-red-800 dark:text-red-200"
+                : "bg-[var(--sp-surface)] border-[var(--sp-border)] text-[var(--sp-text)]"
             }`}
           >
             <div className="flex items-center gap-3 min-w-0">
@@ -221,14 +229,14 @@ export default function ResumeDropzone({
                 <img
                   src={thumbUrl}
                   alt="Resume photo preview"
-                  className="w-10 h-10 rounded-lg object-cover border border-zinc-200 dark:border-[#272727] shrink-0"
+                  className="w-10 h-10 rounded-lg object-cover border border-[var(--sp-border)] shrink-0"
                 />
               ) : (
                 <div
                   className={`p-2 rounded-lg shrink-0 ${
                     isTooLarge
-                      ? "bg-red-100 dark:bg-red-900/50 text-red-600"
-                      : "bg-blue-50 dark:bg-[#181818] text-blue-600 dark:text-blue-400"
+                      ? "bg-red-100 dark:bg-red-900/50 text-red-700 dark:text-red-300"
+                      : "bg-[var(--sp-surface-muted)] text-[var(--sp-accent-text)]"
                   }`}
                 >
                   {isImage ? <ImageIcon size={18} /> : <FileText size={18} />}
@@ -237,16 +245,16 @@ export default function ResumeDropzone({
 
               <div className="min-w-0">
                 <p className="title-4 truncate">{file.name}</p>
-                <p className="caption-5 opacity-80 flex items-center gap-1.5">
+                <p className="caption-5 text-[var(--sp-text-muted)] flex items-center gap-1.5">
                   <span>{fileSizeLabel}</span>
                   <span>·</span>
                   {isTooLarge ? (
-                    <span className="inline-flex items-center gap-1 font-medium">
+                    <span className="inline-flex items-center gap-1 font-semibold text-red-700 dark:text-red-300">
                       <Warning size={14} />
                       Exceeds 5MB limit
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-medium">
+                    <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300 font-semibold">
                       <CheckCircle size={14} weight="fill" />
                       Ready to analyze
                     </span>
@@ -258,7 +266,8 @@ export default function ResumeDropzone({
             <button
               type="button"
               onClick={() => onFileSelect(null)}
-              className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-[#272727] transition-colors"
+              aria-label="Remove selected file"
+              className="touch-target w-11 h-11 inline-flex items-center justify-center rounded-xl text-[var(--sp-text-muted)] hover:text-[var(--sp-text)] hover:bg-[var(--sp-surface-muted)] transition-colors shrink-0"
               title="Remove file"
             >
               <X size={16} />

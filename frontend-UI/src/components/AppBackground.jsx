@@ -8,7 +8,7 @@ export default function AppBackground() {
   return (
     <div
       aria-hidden="true"
-      className="ui-app-bg pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#f4f8ff] dark:bg-[#000000] transition-colors duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+      className="ui-app-bg pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[var(--bg)] transition-colors duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
     >
       {/* Soft ambient glass orbs (give Glassmorphism & Spatial cards depth to blur) */}
       <div>
@@ -16,23 +16,6 @@ export default function AppBackground() {
         <div className="absolute top-1/3 right-12 w-[24rem] h-[24rem] rounded-full bg-cyan-300/25 dark:bg-cyan-500/15 blur-3xl" />
         <div className="absolute -bottom-24 left-1/3 w-[26rem] h-[26rem] rounded-full bg-indigo-300/20 dark:bg-violet-600/20 blur-3xl" />
       </div>
-      {/* Flat architectural line grid (light blue tint in light mode, charcoal in dark mode) */}
-      <div
-        className="absolute inset-0 dark:hidden"
-        style={{
-          backgroundImage:
-            "linear-gradient(to right, rgba(147,197,253,0.42) 1px, transparent 1px), linear-gradient(to bottom, rgba(147,197,253,0.42) 1px, transparent 1px)",
-          backgroundSize: "48px 48px",
-        }}
-      />
-      <div
-        className="hidden dark:block absolute inset-0"
-        style={{
-          backgroundImage:
-            "linear-gradient(to right, rgba(49,49,49,0.65) 1px, transparent 1px), linear-gradient(to bottom, rgba(49,49,49,0.65) 1px, transparent 1px)",
-          backgroundSize: "48px 48px",
-        }}
-      />
 
       {/* Precision flat geometric frames animated strictly on transform and opacity */}
       {!prefersReduced && (

@@ -32,16 +32,16 @@ export default function ReviewTemplatePreview() {
       className="style-spatial rounded-2xl overflow-hidden"
     >
       {/* Template Header Banner */}
-      <div className="px-6 py-4 border-b border-zinc-200 dark:border-[#272727] flex flex-wrap items-center justify-between gap-3 bg-zinc-50 dark:bg-[#1F1F1F]">
+      <div className="px-5 sm:px-6 py-4 border-b border-[var(--sp-border)] flex flex-wrap items-center justify-between gap-3 bg-[var(--sp-surface-muted)]">
         <div>
-          <p className="caption-3 text-blue-600 dark:text-blue-400">
+          <p className="caption-3 text-[var(--sp-accent-text)]">
             Dashboard preview template
           </p>
-          <h3 className="heading-6 text-zinc-950 dark:text-white">
+          <h3 className="heading-6 text-[var(--sp-text)]">
             How your Resume Review Dashboard will look after analysis
           </h3>
         </div>
-        <span className="caption-4 px-3 py-1 rounded-lg bg-white dark:bg-[#181818] border border-zinc-200 dark:border-[#272727] text-zinc-600 dark:text-zinc-300">
+        <span className="caption-4 px-3 py-1 rounded-lg bg-[var(--sp-surface)] border border-[var(--sp-border)] text-[var(--sp-text-muted)]">
           Illustrative example
         </span>
       </div>
@@ -169,15 +169,15 @@ export default function ReviewTemplatePreview() {
           </div>
 
           {/* Collapsible Preview: Content & Tone Findings */}
-          <div className="border border-zinc-200 dark:border-[#272727] rounded-2xl overflow-hidden bg-white dark:bg-[#181818]">
+          <div className="border border-[var(--sp-border)] rounded-2xl overflow-hidden bg-[var(--sp-surface)]">
             <button
               type="button"
               onClick={() => setOpenSection(openSection === "content" ? "" : "content")}
-              className="w-full flex items-center justify-between p-4 text-left hover:bg-zinc-50 dark:hover:bg-[#1F1F1F]"
+              className="w-full min-h-[48px] flex items-center justify-between p-4 text-left hover:bg-[var(--sp-surface-muted)] transition-colors"
             >
               <div className="flex items-center gap-2">
-                <span className="title-4">Content &amp; Tone Findings</span>
-                <span className="caption-5 px-2 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-[#272727] dark:text-amber-400">
+                <span className="title-4 text-[var(--sp-text)]">Content &amp; Tone Findings</span>
+                <span className="caption-5 px-2 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-[#272727] dark:text-amber-300">
                   Actionable tips
                 </span>
               </div>
@@ -208,13 +208,13 @@ export default function ReviewTemplatePreview() {
           </div>
 
           {/* Collapsible Preview: Resume Improvement Checklist */}
-          <div className="border border-zinc-200 dark:border-[#272727] rounded-2xl overflow-hidden bg-white dark:bg-[#181818]">
+          <div className="border border-[var(--sp-border)] rounded-2xl overflow-hidden bg-[var(--sp-surface)]">
             <button
               type="button"
               onClick={() => setOpenSection(openSection === "checklist" ? "" : "checklist")}
-              className="w-full flex items-center justify-between p-4 text-left hover:bg-zinc-50 dark:hover:bg-[#1F1F1F]"
+              className="w-full min-h-[48px] flex items-center justify-between p-4 text-left hover:bg-[var(--sp-surface-muted)] transition-colors"
             >
-              <span className="title-4">Resume Improvement Checklist</span>
+              <span className="title-4 text-[var(--sp-text)]">Resume Improvement Checklist</span>
               <CaretDown
                 size={16}
                 className={`transition-transform duration-300 ${
@@ -228,7 +228,7 @@ export default function ReviewTemplatePreview() {
                 {checklistItems.map((item, idx) => (
                   <label
                     key={idx}
-                    className="flex items-start gap-2.5 p-2.5 rounded-xl bg-zinc-50 dark:bg-[#1F1F1F] border border-zinc-200 dark:border-[#272727] cursor-pointer caption-4 text-zinc-700 dark:text-zinc-300"
+                    className="flex items-start gap-2.5 min-h-[44px] p-2.5 rounded-xl bg-[var(--sp-surface-muted)] border border-[var(--sp-border)] cursor-pointer caption-4 text-[var(--sp-text)]"
                   >
                     <input
                       type="checkbox"
@@ -236,9 +236,9 @@ export default function ReviewTemplatePreview() {
                       onChange={() =>
                         setSampleChecks((prev) => ({ ...prev, [idx]: !prev[idx] }))
                       }
-                      className="mt-0.5 rounded border-zinc-300"
+                      className="mt-0.5 w-4 h-4 rounded border-[var(--sp-border)]"
                     />
-                    <span className={sampleChecks[idx] ? "line-through opacity-60" : ""}>
+                    <span className={sampleChecks[idx] ? "line-through opacity-70" : ""}>
                       {item}
                     </span>
                   </label>

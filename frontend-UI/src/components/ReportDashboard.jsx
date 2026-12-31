@@ -35,10 +35,10 @@ function AccordionSection({ title, badge, badgeTone = "neutral", defaultOpen = f
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
-        className="w-full flex items-center justify-between gap-3 p-4 text-left hover:bg-zinc-50 dark:hover:bg-[#1F1F1F] transition-colors duration-300"
+        className="w-full min-h-[52px] flex items-center justify-between gap-3 p-4 text-left hover:bg-[var(--sp-surface-muted)] transition-colors duration-200"
       >
         <div className="flex items-center gap-2.5 flex-wrap">
-          <span className="title-3 text-zinc-950 dark:text-white">{title}</span>
+          <span className="title-3 text-[var(--sp-text)]">{title}</span>
           {badge && (
             <span className={`caption-3 px-2 py-0.5 rounded-md ${badgeClasses}`}>
               {badge}
@@ -137,23 +137,23 @@ export default function ReportDashboard({
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.99 }}
         transition={{ duration: 0.4, ease: BASE_EASE }}
-        className="max-w-7xl mx-auto bg-[#FAFAFA] dark:bg-[#000000] text-zinc-950 dark:text-white rounded-2xl border border-zinc-200 dark:border-[#272727] shadow-2xl overflow-hidden"
+        className="max-w-7xl mx-auto bg-[var(--sp-bg)] text-[var(--sp-text)] rounded-2xl border border-[var(--sp-border)] shadow-2xl overflow-hidden"
       >
-        {/* Top Breadcrumb & Export Bar (Figma Image 2 & 4) */}
-        <header className="bg-white dark:bg-[#181818] border-b border-zinc-200 dark:border-[#272727] px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+        {/* Top Breadcrumb & Export Bar */}
+        <header className="bg-[var(--sp-surface)] border-b border-[var(--sp-border)] px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 flex-wrap">
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-zinc-100 dark:bg-[#1F1F1F] border border-zinc-200 dark:border-[#272727] button-sm text-zinc-800 dark:text-zinc-200 hover:bg-zinc-200 dark:hover:bg-[#272727] transition-colors duration-300"
+              className="touch-target inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--sp-surface-muted)] border border-[var(--sp-border)] button-sm text-[var(--sp-text)] hover:bg-[var(--sp-surface)] transition-colors duration-200"
             >
               <ArrowLeft size={16} />
               <span>Back</span>
             </button>
-            <div className="caption-4 text-zinc-500 dark:text-zinc-400">
+            <div className="caption-4 text-[var(--sp-text-muted)]">
               <span>{targetRole || "General"}</span>
               <span className="mx-1.5">&gt;</span>
-              <span className="text-zinc-950 dark:text-white font-semibold">
+              <span className="text-[var(--sp-text)] font-semibold">
                 Resume review
               </span>
             </div>
@@ -164,7 +164,7 @@ export default function ReportDashboard({
               <button
                 type="button"
                 onClick={() => onDownloadDocx(approvedEdits)}
-                className="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-lg button-sm transition-colors duration-300"
+                className="touch-target inline-flex items-center gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white px-3.5 py-2 rounded-xl button-sm transition-colors duration-200"
               >
                 <FileDoc size={16} />
                 <span>Revised DOCX ({approvedEdits.length} applied)</span>
@@ -173,7 +173,7 @@ export default function ReportDashboard({
             <button
               type="button"
               onClick={onDownloadPdf}
-              className="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-lg button-sm transition-colors duration-300"
+              className="touch-target inline-flex items-center gap-1.5 bg-[var(--sp-accent)] hover:bg-[var(--sp-accent-hover)] text-white px-3.5 py-2 rounded-xl button-sm transition-colors duration-200"
             >
               <FilePdf size={16} />
               <span>Download PDF</span>
@@ -221,7 +221,7 @@ export default function ReportDashboard({
             </div>
 
             {previewMode === "document" && filePreviewUrl ? (
-              <div className="rounded-xl overflow-hidden border border-zinc-200 dark:border-[#272727] bg-zinc-100 dark:bg-[#1F1F1F] h-[540px] lg:h-[680px] flex items-center justify-center">
+              <div className="rounded-xl overflow-hidden border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] h-[340px] sm:h-[520px] lg:h-[660px] flex items-center justify-center">
                 {filePreviewType === "image" ? (
                   <img
                     src={filePreviewUrl}
@@ -470,14 +470,14 @@ export default function ReportDashboard({
                             [{issue.priority}] {issue.section} · {issue.category}
                           </span>
 
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex flex-wrap items-center gap-1.5">
                             <button
                               type="button"
                               onClick={() => handleStatus(idx, "applied")}
-                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md caption-3 ${
+                              className={`touch-target inline-flex items-center gap-1 px-3 py-1.5 rounded-lg caption-3 ${
                                 isApplied
-                                  ? "bg-emerald-600 text-white"
-                                  : "bg-white dark:bg-[#181818] border border-zinc-200 dark:border-[#272727] hover:bg-emerald-50"
+                                  ? "bg-emerald-700 text-white"
+                                  : "bg-[var(--sp-surface)] border border-[var(--sp-border)] text-[var(--sp-text)] hover:bg-[var(--sp-surface-muted)]"
                               }`}
                             >
                               <Check size={13} weight="bold" />
@@ -489,7 +489,7 @@ export default function ReportDashboard({
                                 setEditingIdx(idx);
                                 setDraftText(displaySuggestion);
                               }}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md caption-3 bg-white dark:bg-[#181818] border border-zinc-200 dark:border-[#272727] hover:bg-zinc-100 dark:hover:bg-[#272727]"
+                              className="touch-target inline-flex items-center gap-1 px-3 py-1.5 rounded-lg caption-3 bg-[var(--sp-surface)] border border-[var(--sp-border)] text-[var(--sp-text)] hover:bg-[var(--sp-surface-muted)]"
                             >
                               <PencilSimple size={13} />
                               Edit
@@ -497,7 +497,7 @@ export default function ReportDashboard({
                             <button
                               type="button"
                               onClick={() => handleStatus(idx, "dismissed")}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md caption-3 bg-white dark:bg-[#181818] border border-zinc-200 dark:border-[#272727] hover:text-red-600"
+                              className="touch-target inline-flex items-center gap-1 px-3 py-1.5 rounded-lg caption-3 bg-[var(--sp-surface)] border border-[var(--sp-border)] text-[var(--sp-text)] hover:text-red-600"
                             >
                               <X size={13} />
                               Dismiss
