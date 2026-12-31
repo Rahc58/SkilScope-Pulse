@@ -33,3 +33,34 @@ def test_ml_pipeline_scores():
     assert result["objective_checks"]["quantified_metrics_found"] >= 1
     assert result["ml_role_ranking"][0]["family"] == "Software / IT"
     assert result["ml_jd_match"]["cosine_similarity_pct"] > 0
+
+
+def test_analyze_resume_accepts_image_kwargs(monkeypatch):
+    from types import SimpleNamespace
+    from app import analyzer
+
+    captured = {}
+
+    class DummyModel:
+        def __init__(self, **kwargs):
+            pass
+
+        def generate_content(self, contents):
+            captured["contents"] = contents
+            return SimpleNamespace(text='{"analysis_status": "partial", "overall_readiness_score": 75}')
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(analyzer.genai, "configure", lambda **kwargs: None)
+    monkeypatch.setattr(analyzer.genai, "GenerativeModel", DummyModel)
+
+    res = analyzer.analyze_resume(
+        "Sample text",
+        {"target_role": "Developer"},
+        None,
+        {"status": "partial", "warnings": []},
+        image_bytes=b"fake-image",
+        image_mime="image/png",
+    )
+    assert res["overall_readiness_score"] == 75
+    assert isinstance(captured["contents"], list)
+    assert captured["contents"][1] == {"mime_type": "image/png", "data": b"fake-image"}
