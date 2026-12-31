@@ -70,6 +70,7 @@ export default function App() {
   const [history, setHistory] = useState([]);
   const [saveConsent, setSaveConsent] = useState(true);
   const [authNotice, setAuthNotice] = useState("");
+  const [authInitialMode, setAuthInitialMode] = useState("login");
 
   const isLoggedIn = !!user;
   const userName = user?.user_metadata?.full_name || user?.email?.split("@")[0] || "User";
@@ -111,8 +112,13 @@ export default function App() {
       setUser(session?.user ?? null);
     });
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
       setUser(session?.user ?? null);
+      if (event === "PASSWORD_RECOVERY") {
+        setAuthNotice("");
+        setAuthInitialMode("forgot-reset");
+        setActiveTab("auth");
+      }
     });
 
     return () => listener.subscription.unsubscribe();
@@ -401,12 +407,15 @@ export default function App() {
             theme={theme}
             onToggleTheme={handleToggleTheme}
             initialError={authNotice}
+            initialMode={authInitialMode}
             onBack={() => {
               setAuthNotice("");
+              setAuthInitialMode("login");
               setActiveTab(returnTab === "dashboard" && !report ? "analyze" : returnTab);
             }}
             onAuthSuccess={() => {
               setAuthNotice("");
+              setAuthInitialMode("login");
               setActiveTab(
                 returnTab === "dashboard" && !report ? "analyze" : returnTab
               );
