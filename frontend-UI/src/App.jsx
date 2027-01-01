@@ -13,7 +13,7 @@ import {
   Sparkle,
 } from "@phosphor-icons/react";
 import { supabase, isSupabaseConfigured } from "./lib/supabase";
-import { API_BASE_URL, formatApiError } from "./lib/api";
+import { API_BASE_URL, formatApiError, wakeBackend } from "./lib/api";
 import AppShell from "./components/AppShell";
 import { SidebarFooter } from "./components/Sidebar";
 import ReportDashboard from "./components/ReportDashboard";
@@ -81,6 +81,11 @@ export default function App() {
     document.documentElement.classList.toggle("dark", theme === "dark");
     document.documentElement.setAttribute("data-theme", theme);
   }, [theme]);
+
+  // Pre-warm Render backend when app opens so /analyze and /jobs respond faster
+  useEffect(() => {
+    wakeBackend();
+  }, []);
 
   // Create object URL for live PDF or Photo preview in Resume Review Dashboard
   useEffect(() => {

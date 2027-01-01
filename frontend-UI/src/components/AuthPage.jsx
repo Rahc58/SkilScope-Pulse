@@ -17,6 +17,7 @@ import BrandLogo from "./BrandLogo";
 import AuthGlassCanvas from "./AuthGlassCanvas";
 
 const BASE_EASE = [0.22, 1, 0.36, 1];
+const OTP_6_REGEX = /^\d{6}$/;
 
 export default function AuthPage({
   onBack,
@@ -27,14 +28,15 @@ export default function AuthPage({
   onToggleTheme,
 }) {
   const prefersReduced = useReducedMotion();
-  // Modes: "login" | "signup" | "forgot-request" | "forgot-verify" | "forgot-2fa" | "forgot-reset"
+  // Modes: "login" | "signup" | "signup-verify" | "forgot-request" | "forgot-verify" | "forgot-2fa" | "forgot-reset"
   const [authMode, setAuthMode] = useState(initialMode);
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
-  // 2FA Forgot Password & Reset states
+  // 6-digit Email OTP, 2FA TOTP & Reset states
+  const [signupOtp, setSignupOtp] = useState("");
   const [emailOtp, setEmailOtp] = useState("");
   const [mfaFactorId, setMfaFactorId] = useState("");
   const [mfaCode, setMfaCode] = useState("");
@@ -133,6 +135,7 @@ export default function AuthPage({
           email: email.trim(),
           password,
           options: {
+            emailRedirectTo: window.location.origin,
             data: { full_name: fullName.trim() || email.split("@")[0] },
           },
         });
@@ -146,8 +149,10 @@ export default function AuthPage({
         }
 
         if (!data.session) {
+          setSignupOtp("");
+          setAuthMode("signup-verify");
           setInfoMsg(
-            "Account created. Check your email inbox to confirm your address, then log in."
+            `Verification email sent to ${email.trim()}. Enter the 6-digit code from your inbox (or click the confirmation link) to activate your account.`
           );
           setLoading(false);
           return;
@@ -157,7 +162,17 @@ export default function AuthPage({
           email: email.trim(),
           password,
         });
-        if (signInErr) throw signInErr;
+        if (signInErr) {
+          if (signInErr.message?.toLowerCase().includes("email not confirmed")) {
+            setAuthMode("signup-verify");
+            setInfoMsg(
+              "Your email is not confirmed yet. Enter the 6-digit code from your inbox or click Resend confirmation code."
+            );
+            setLoading(false);
+            return;
+          }
+          throw signInErr;
+        }
       }
 
       setPassword("");
@@ -169,9 +184,60 @@ export default function AuthPage({
     }
   };
 
+  const handleVerifySignupOtp = async (e) => {
+    e.preventDefault();
+    setError("");
+    setInfoMsg("");
+
+    const code = signupOtp.trim();
+    if (!OTP_6_REGEX.test(code)) {
+      setError(
+        "Enter a valid 6-digit numeric verification code. (If your email sent 8 digits, set Email OTP Length to 6 in Supabase → Authentication → Sign In / Providers → Email.)"
+      );
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const { error: otpErr } = await supabase.auth.verifyOtp({
+        email: email.trim(),
+        token: code,
+        type: "signup",
+      });
+      if (otpErr) throw otpErr;
+
+      setSignupOtp("");
+      setPassword("");
+      onAuthSuccess?.();
+    } catch (err) {
+      setError(err.message || "Invalid or expired 6-digit verification code.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResendSignupCode = async () => {
+    setError("");
+    setInfoMsg("");
+    setLoading(true);
+    try {
+      const { error: resendErr } = await supabase.auth.resend({
+        type: "signup",
+        email: email.trim(),
+        options: { emailRedirectTo: window.location.origin },
+      });
+      if (resendErr) throw resendErr;
+      setInfoMsg(`A fresh verification email was sent to ${email.trim()}.`);
+    } catch (err) {
+      setError(err.message || "Could not resend confirmation email.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   // Step 1: Send email verification code / recovery link
   const handleSendResetCode = async (e) => {
-    e.preventDefault();
+    e?.preventDefault?.();
     setError("");
     setInfoMsg("");
 
@@ -188,9 +254,10 @@ export default function AuthPage({
       );
       if (resetErr) throw resetErr;
 
+      setEmailOtp("");
       setAuthMode("forgot-verify");
       setInfoMsg(
-        `Verification sent to ${email.trim()}. Enter the email OTP code below (or open the recovery link from your inbox).`
+        `6-digit reset verification sent to ${email.trim()}. Enter the 6-digit code below (or open the reset link from your email).`
       );
     } catch (err) {
       setError(err.message);
@@ -199,7 +266,7 @@ export default function AuthPage({
     }
   };
 
-  // Step 2A: Verify email OTP code for recovery
+  // Step 2A: Verify 6-digit email OTP code for recovery
   const handleVerifyEmailOtp = async (e) => {
     e.preventDefault();
     setError("");
@@ -210,11 +277,19 @@ export default function AuthPage({
       return;
     }
 
+    const code = emailOtp.trim();
+    if (!OTP_6_REGEX.test(code)) {
+      setError(
+        "6-digit code is required. (If your email received an 8-digit code, change Email OTP Length to 6 in Supabase → Authentication → Sign In / Providers → Email.)"
+      );
+      return;
+    }
+
     setLoading(true);
     try {
       const { error: otpErr } = await supabase.auth.verifyOtp({
         email: email.trim(),
-        token: emailOtp.trim(),
+        token: code,
         type: "recovery",
       });
       if (otpErr) throw otpErr;
@@ -224,7 +299,7 @@ export default function AuthPage({
     } catch (err) {
       setError(
         err.message ||
-          "Invalid or expired verification code. Check your email or click the recovery link sent to your inbox."
+          "Invalid or expired 6-digit verification code. Check your inbox or click the reset link."
       );
     } finally {
       setLoading(false);
@@ -241,6 +316,10 @@ export default function AuthPage({
       setError("No active 2FA factor found. Restart password reset.");
       return;
     }
+    if (!OTP_6_REGEX.test(mfaCode.trim())) {
+      setError("Enter the 6-digit 2FA Authenticator code.");
+      return;
+    }
 
     setLoading(true);
     try {
@@ -254,7 +333,7 @@ export default function AuthPage({
       setAuthMode("forgot-reset");
       setInfoMsg("2FA verification complete. Enter your new password below.");
     } catch (err) {
-      setError(err.message || "Invalid 2FA authenticator code.");
+      setError(err.message || "Invalid 6-digit 2FA authenticator code.");
     } finally {
       setLoading(false);
     }
@@ -296,12 +375,15 @@ export default function AuthPage({
   };
 
   const isForgotFlow = authMode.startsWith("forgot-");
+  const isSignupVerify = authMode === "signup-verify";
 
   const headerTitle =
     authMode === "login"
       ? "Welcome back"
       : authMode === "signup"
       ? "Create your account"
+      : isSignupVerify
+      ? "Confirm your email"
       : authMode === "forgot-request"
       ? "Reset your password"
       : authMode === "forgot-verify"
@@ -314,8 +396,10 @@ export default function AuthPage({
     authMode === "login"
       ? "Log in to unlock your resume review dashboard and private history"
       : authMode === "signup"
-      ? "Sign up to save your resume reports privately under your email"
-      : "Protected 2-step verification before updating your account password";
+      ? "Sign up to verify your email and save resume reports privately"
+      : isSignupVerify
+      ? "Enter the compulsory 6-digit code sent to your registered email"
+      : "Protected 6-digit OTP & 2FA verification before updating your password";
 
   return (
     <motion.div
@@ -371,7 +455,7 @@ export default function AuthPage({
 
         {/* Inner Auth Container */}
         <div className="style-glass max-w-md mx-auto rounded-2xl p-5 sm:p-6 space-y-5">
-          {!isForgotFlow ? (
+          {!isForgotFlow && !isSignupVerify ? (
             <>
               {/* Direct Social Authentication Options: LinkedIn, Facebook */}
               <div className="space-y-2.5">
@@ -578,6 +662,96 @@ export default function AuthPage({
                 </button>
               </p>
             </>
+          ) : isSignupVerify ? (
+            /* Sign-Up Email 6-Digit Compulsory Verification */
+            <form onSubmit={handleVerifySignupOtp} className="space-y-4">
+              <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[var(--sp-surface-muted)] border border-[var(--sp-border)] caption-4 text-[var(--sp-text)]">
+                <ShieldCheck
+                  size={16}
+                  weight="fill"
+                  className="text-[var(--sp-accent-text)] shrink-0"
+                />
+                <span>Compulsory 6-digit email verification</span>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="signup-otp"
+                  className="block caption-4 text-[var(--sp-text)] font-semibold mb-1"
+                >
+                  6-digit email verification code
+                </label>
+                <div className="relative">
+                  <Key
+                    size={16}
+                    className="text-[var(--sp-text-muted)] absolute left-3 top-3.5"
+                  />
+                  <input
+                    id="signup-otp"
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    pattern="\d{6}"
+                    placeholder="000000"
+                    value={signupOtp}
+                    onChange={(e) =>
+                      setSignupOtp(e.target.value.replace(/\D/g, "").slice(0, 6))
+                    }
+                    required
+                    className="style-neu-input w-full pl-9 pr-3 py-2.5 rounded-xl body-6 font-mono tracking-widest"
+                  />
+                </div>
+              </div>
+
+              {error && (
+                <p
+                  role="alert"
+                  className="caption-4 text-red-800 dark:text-rose-200 bg-red-50 dark:bg-rose-950/50 border border-red-300 dark:border-rose-800 rounded-xl p-3"
+                >
+                  {error}
+                </p>
+              )}
+
+              {infoMsg && (
+                <p
+                  role="status"
+                  className="caption-4 text-emerald-800 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-300 dark:border-emerald-800 rounded-xl p-3"
+                >
+                  {infoMsg}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={loading || signupOtp.length !== 6}
+                className="style-skeuo-btn w-full bg-[var(--sp-accent)] hover:bg-[var(--sp-accent-hover)] text-white py-2.5 px-4 rounded-xl button-md transition-colors duration-200"
+              >
+                {loading ? "Verifying..." : "Verify 6-digit code & continue"}
+              </button>
+
+              <button
+                type="button"
+                disabled={loading}
+                onClick={handleResendSignupCode}
+                className="touch-target w-full py-2 px-3 rounded-xl border border-[var(--sp-border)] bg-[var(--sp-surface)] hover:bg-[var(--sp-surface-muted)] caption-3 text-[var(--sp-text)]"
+              >
+                Resend confirmation code
+              </button>
+
+              <p className="text-center caption-4 text-[var(--sp-text-muted)]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode("login");
+                    setError("");
+                    setInfoMsg("");
+                  }}
+                  className="min-h-[44px] px-1 inline-flex items-center text-[var(--sp-accent-text)] font-semibold hover:underline"
+                >
+                  Back to log in
+                </button>
+              </p>
+            </form>
           ) : (
             <div className="space-y-4">
               {/* 2FA Recovery Progress Pill */}
@@ -591,14 +765,14 @@ export default function AuthPage({
                   {authMode === "forgot-request"
                     ? "Step 1 of 2 · Verify account email"
                     : authMode === "forgot-verify"
-                    ? "Step 1 of 2 · Enter email verification code"
+                    ? "Step 1 of 2 · Enter compulsory 6-digit OTP"
                     : authMode === "forgot-2fa"
-                    ? "Step 2 of 2 · 2FA Authenticator code"
+                    ? "Step 2 of 2 · 6-digit 2FA Authenticator"
                     : "Verified · Set your new password"}
                 </span>
               </div>
 
-              {/* Step 1: Request Email OTP / Recovery Link */}
+              {/* Step 1: Request 6-digit Email OTP / Recovery Link */}
               {authMode === "forgot-request" && (
                 <form onSubmit={handleSendResetCode} className="space-y-3">
                   <div>
@@ -639,12 +813,12 @@ export default function AuthPage({
                     disabled={loading}
                     className="style-skeuo-btn w-full bg-[var(--sp-accent)] hover:bg-[var(--sp-accent-hover)] text-white py-2.5 px-4 rounded-xl button-md transition-colors duration-200"
                   >
-                    {loading ? "Sending verification..." : "Send verification code"}
+                    {loading ? "Sending 6-digit code..." : "Send 6-digit code"}
                   </button>
                 </form>
               )}
 
-              {/* Step 2A: Enter Email Verification OTP */}
+              {/* Step 2A: Enter 6-digit Email Verification OTP */}
               {authMode === "forgot-verify" && (
                 <form onSubmit={handleVerifyEmailOtp} className="space-y-3">
                   <div>
@@ -652,7 +826,7 @@ export default function AuthPage({
                       htmlFor="reset-otp"
                       className="block caption-4 text-[var(--sp-text)] font-semibold mb-1"
                     >
-                      Email verification code (OTP)
+                      6-digit email verification code (OTP)
                     </label>
                     <div className="relative">
                       <Key
@@ -663,15 +837,19 @@ export default function AuthPage({
                         id="reset-otp"
                         type="text"
                         inputMode="numeric"
-                        placeholder="Enter verification code from email"
+                        maxLength={6}
+                        pattern="\d{6}"
+                        placeholder="000000"
                         value={emailOtp}
-                        onChange={(e) => setEmailOtp(e.target.value)}
+                        onChange={(e) =>
+                          setEmailOtp(e.target.value.replace(/\D/g, "").slice(0, 6))
+                        }
                         required
-                        className="style-neu-input w-full pl-9 pr-3 py-2.5 rounded-xl body-6 font-mono tracking-wider"
+                        className="style-neu-input w-full pl-9 pr-3 py-2.5 rounded-xl body-6 font-mono tracking-widest"
                       />
                     </div>
                     <p className="caption-5 text-[var(--sp-text-muted)] mt-1.5">
-                      Tip: If your email shows a reset link instead of a code, click that link and this window will advance automatically.
+                      Enter the 6-digit code from your email, or click the reset link if your template only shows a button.
                     </p>
                   </div>
 
@@ -695,10 +873,10 @@ export default function AuthPage({
 
                   <button
                     type="submit"
-                    disabled={loading}
+                    disabled={loading || emailOtp.length !== 6}
                     className="style-skeuo-btn w-full bg-[var(--sp-accent)] hover:bg-[var(--sp-accent-hover)] text-white py-2.5 px-4 rounded-xl button-md transition-colors duration-200"
                   >
-                    {loading ? "Verifying..." : "Verify email code"}
+                    {loading ? "Verifying..." : "Verify 6-digit code"}
                   </button>
 
                   <button
@@ -732,9 +910,12 @@ export default function AuthPage({
                         type="text"
                         inputMode="numeric"
                         maxLength={6}
+                        pattern="\d{6}"
                         placeholder="000000"
                         value={mfaCode}
-                        onChange={(e) => setMfaCode(e.target.value)}
+                        onChange={(e) =>
+                          setMfaCode(e.target.value.replace(/\D/g, "").slice(0, 6))
+                        }
                         required
                         className="style-neu-input w-full pl-9 pr-3 py-2.5 rounded-xl body-6 font-mono tracking-widest"
                       />
@@ -761,10 +942,10 @@ export default function AuthPage({
 
                   <button
                     type="submit"
-                    disabled={loading}
+                    disabled={loading || mfaCode.length !== 6}
                     className="style-skeuo-btn w-full bg-[var(--sp-accent)] hover:bg-[var(--sp-accent-hover)] text-white py-2.5 px-4 rounded-xl button-md transition-colors duration-200"
                   >
-                    {loading ? "Checking 2FA..." : "Verify 2FA code"}
+                    {loading ? "Checking 2FA..." : "Verify 6-digit 2FA"}
                   </button>
                 </form>
               )}
